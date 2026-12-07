@@ -10,12 +10,14 @@ docker compose logs -f app       # wait for "SBBlog is ready on http://localhost
 | Console | http://localhost:8000 (`test@example.com` / `password`, instance admin; also `editor@example.com`) |
 | Vite (hot reload) | http://localhost:5173. Edits in `resources/js` show up at once |
 | Mailpit (password resets, invitations) | http://localhost:8025 |
+| Horizon (queues, instance admins) | http://localhost:8000/admin/horizon |
 | Postgres | `localhost:5434`, database, user `sbblog`, password `secret` |
 
 The project folder is mounted into the containers, so PHP and React edits apply without a
-rebuild. The `queue` and `scheduler` services run the queue worker (image variants, webhooks)
-and the scheduler (scheduled publishing, snapshots). Restart the queue after you change a job:
-`docker compose restart queue`.
+rebuild.
+- The `queue` service runs Horizon on the `redis` service: image variants and event delivery.
+- The `scheduler` service runs scheduled publishing, snapshots and probes.
+- Restart the queue after you change a job: `docker compose restart queue`.
 
 ## Everyday commands
 

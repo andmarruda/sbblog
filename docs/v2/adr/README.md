@@ -7,15 +7,18 @@ rewritten after it is accepted: a later record supersedes it.
 | --- | --- | --- |
 | [0001](0001-transport-delivery-policy.md) | Transport delivery policy: bounded retries, suspension and no concurrent delivery | Accepted |
 | [0002](0002-per-blog-event-delivery.md) | Per-blog event delivery: Cloudflare Queues or Kafka | Accepted |
-| [0003](0003-redis-internal-queues.md) | Redis for internal queues and locks | Proposed |
+| [0003](0003-redis-internal-queues.md) | Redis and Horizon for internal queues | Accepted |
 | [0004](0004-edge-frontends-core-and-templates.md) | Blog frontends on Cloudflare Workers: `@sbblog/core` and templates | Proposed |
 | [0005](0005-per-blog-encryption-keys.md) | Per-blog encryption keys | Proposed |
 
 ## Implementation order (once accepted)
 
 1. **ADR 0001:** done.
-2. **ADR 0003:** add the `sbblog-redis` container, the `phpredis` extension, and switch the queue
-   and cache. Add a sweep that requeues media without variants.
+2. **ADR 0003 (done):**
+   - Add `sbblog-redis`, the `redis` and `pcntl` extensions and Horizon at `/admin/horizon` for
+     instance admins, and switch the queue and cache.
+   - Add `horizon:terminate` on deploy and the long-wait alerts.
+   - Add a sweep that requeues media without variants.
 3. **ADR 0005:**
    - Add the master key, `blog_keys`, `BlogKeyring` and the `BlogEncrypted` cast.
    - Generate a key in `CreateBlog`.

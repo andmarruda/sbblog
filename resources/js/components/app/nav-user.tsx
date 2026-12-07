@@ -6,6 +6,7 @@ import {
     LogOut,
     Palette,
     Settings,
+    ListChecks,
     ShieldCheck,
 } from 'lucide-react';
 import { AppearanceMenuItems } from '@/components/app/appearance-menu';
@@ -31,6 +32,7 @@ import {
 import { useTranslation } from '@/hooks/use-translation';
 import { about, logout } from '@/routes';
 import { index as adminUsers } from '@/routes/admin/users';
+import { index as horizon } from '@/routes/horizon';
 import { edit as editProfile } from '@/routes/profile';
 
 export function initials(name: string) {
@@ -100,12 +102,21 @@ export function NavUser() {
                                     </Link>
                                 </DropdownMenuItem>
                                 {user.is_admin && (
-                                    <DropdownMenuItem asChild>
-                                        <Link href={adminUsers()}>
-                                            <ShieldCheck />
-                                            {t('Administration')}
-                                        </Link>
-                                    </DropdownMenuItem>
+                                    <>
+                                        <DropdownMenuItem asChild>
+                                            <Link href={adminUsers()}>
+                                                <ShieldCheck />
+                                                {t('Administration')}
+                                            </Link>
+                                        </DropdownMenuItem>
+                                        {/* Horizon is its own page, not an Inertia one. */}
+                                        <DropdownMenuItem asChild>
+                                            <a href={horizon.url()}>
+                                                <ListChecks />
+                                                {t('Queues')}
+                                            </a>
+                                        </DropdownMenuItem>
+                                    </>
                                 )}
                             </>
                         )}

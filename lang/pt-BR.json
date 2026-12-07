@@ -908,5 +908,6 @@
     "The frontend stopped applying events: its consumer is behind and has not moved for a while.": "O frontend parou de aplicar eventos: o consumidor está atrasado e não avança há algum tempo.",
     "Topic": "Tópico",
     "Username": "Usuário",
-    "host:port, separated by commas.": "host:porta, separados por vírgula."
+    "host:port, separated by commas.": "host:porta, separados por vírgula.",
+    "Queues": "Filas"
 }

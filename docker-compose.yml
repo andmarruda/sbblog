@@ -23,8 +23,11 @@ x-php: &php
     DB_USERNAME: sbblog
     DB_PASSWORD: secret
     SESSION_DRIVER: database
-    CACHE_STORE: database
-    QUEUE_CONNECTION: database
+    CACHE_STORE: redis
+    QUEUE_CONNECTION: redis
+    REDIS_CLIENT: phpredis
+    REDIS_HOST: redis
+    REDIS_PORT: 6379
     MAIL_MAILER: smtp
     MAIL_HOST: mailpit
     MAIL_PORT: 1025
@@ -35,6 +38,8 @@ x-php: &php
     SBBLOG_ALLOW_PRIVATE_WEBHOOKS: "true"
   depends_on:
     pgsql:
+      condition: service_healthy
+    redis:
       condition: service_healthy
   restart: unless-stopped
 
@@ -70,9 +75,15 @@ services:
     ports:
       - "${VITE_PORT:-5173}:5173"
 
+  # Horizon: queue panel at http://localhost:8000/admin/horizon (instance admins).
   queue:
     <<: *php
-    command: ["php", "artisan", "queue:work", "--tries=3"]
+    command: ["php", "artisan", "horizon"]
+    # As in production: an init forwards SIGTERM so Horizon finishes its jobs and exits.
+    init: true
+    stop_grace_period: 165s
+    # The PHP-FPM base images stop with SIGQUIT, which kills Horizon on the spot.
+    stop_signal: SIGTERM
 
   scheduler:
     <<: *php
@@ -94,6 +105,17 @@ services:
       retries: 20
     restart: unless-stopped
 
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - sbblog-redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 20
+    restart: unless-stopped
+
   mailpit:
     image: axllent/mailpit:v1.33.0
     ports:
@@ -102,3 +124,4 @@ services:
 
 volumes:
   sbblog-pgsql:
+  sbblog-redis:

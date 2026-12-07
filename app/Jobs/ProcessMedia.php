@@ -47,6 +47,9 @@ class ProcessMedia implements ShouldQueue
         $source = @imagecreatefromstring((string) $disk->get($media->path));
 
         if (! $source instanceof GdImage) {
+            // Not an image GD can read: mark it done (no variants) so the sweep stops retrying.
+            $media->forceFill(['variants' => []])->save();
+
             return;
         }
 

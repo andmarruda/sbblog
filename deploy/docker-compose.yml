@@ -10,6 +10,10 @@ x-app: &app
   networks:
     - nginx_default
     - sysborg-database
+    - internal
+  depends_on:
+    sbblog-redis:
+      condition: service_healthy
 
 services:
   sbblog-app:
@@ -20,7 +24,12 @@ services:
   sbblog-queue:
     <<: *app
     container_name: sbblog-queue
-    command: ["php", "artisan", "queue:work", "--tries=3", "--max-time=3600"]
+    # Horizon (ADR 0003). On SIGTERM it lets running jobs finish; the grace period covers the
+    # supervisor's 150 s job timeout, so a deploy never kills a delivery halfway.
+    command: ["php", "artisan", "horizon"]
+    stop_grace_period: 165s
+    # The PHP-FPM base images stop with SIGQUIT, which kills Horizon on the spot.
+    stop_signal: SIGTERM
     healthcheck:
       disable: true
 
@@ -31,11 +40,31 @@ services:
     healthcheck:
       disable: true
 
+  # The project's own Redis (VPS rule: never the shared redis_default). Only on `internal`,
+  # no published ports. Holds jobs in flight and Horizon's metrics, nothing that needs a backup.
+  sbblog-redis:
+    image: redis:7-alpine
+    container_name: sbblog-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - sbblog-redis:/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+
 volumes:
   sbblog-storage:
+  sbblog-redis:
 
 networks:
   nginx_default:
     external: true
   sysborg-database:
     external: true
+  internal:
+    driver: bridge
+    internal: true

@@ -21,7 +21,11 @@ nginx vhost and certificate. Then:
 1. **`.env`** in `/home/deploy/sbblog`, `chmod 600`. It needs:
    - `APP_KEY`, `APP_ENV=production`, `APP_DEBUG=false` and `APP_URL=https://<domain>`;
    - `DB_*` pointing at `postgres:5432`, plus `DB_NAME`, `DB_USER` and `DB_PASSWORD` for the backup;
-   - `SESSION_DRIVER=database`, `CACHE_STORE=database` and `QUEUE_CONNECTION=database`;
+   - `SESSION_DRIVER=database`, `CACHE_STORE=redis` and `QUEUE_CONNECTION=redis`;
+   - `REDIS_CLIENT=phpredis`, `REDIS_HOST=sbblog-redis` and `REDIS_PORT=6379`. The project's
+     own Redis is only on the `internal` network and needs no password;
+   - `SBBLOG_ADMIN_ALERT_EMAIL`: where Horizon sends "queue waiting too long" alerts. Leave it
+     empty to disable them;
    - `MAIL_*` (also used for the "event delivery suspended" notice);
    - optionally `SBBLOG_CONSUMER_STALL_MINUTES` (default 30): when a Cloudflare Worker or Kafka consumer counts as stalled;
    - optionally `SBBLOG_TRANSPORT_MAX_ATTEMPTS` (default 2), `SBBLOG_TRANSPORT_BACKOFF_MINUTES` (default 1) and
@@ -33,7 +37,14 @@ nginx vhost and certificate. Then:
    - Proxy to `http://sbblog-app:8080` and send `X-Forwarded-Proto`, `X-Forwarded-For` and `Host`. The app trusts the proxy because the container port is never published.
    - Set `client_max_body_size 20m` for uploads.
    - Set `proxy_buffer_size 16k` and `proxy_buffers 8 16k`. Console responses carry about 3.5 KB of headers (CSP, cookies and preload links), close to nginx's 4 KB default.
-3. **Compose:** copy `deploy/docker-compose.yml`, then run `docker compose up -d` once with a first tag.
+3. **Compose:** copy `deploy/docker-compose.yml`, then run `docker compose up -d` once with a
+   first tag. It starts the app, Horizon (`sbblog-queue`), the scheduler and `sbblog-redis`.
+   - Redis keeps only jobs in flight and Horizon's metrics, so it needs no backup. Jobs lost with
+     it come back through the scheduler.
+   - On each deploy, Docker stops `sbblog-queue` with SIGTERM and a 165 s grace period. Horizon
+     finishes the running jobs (timeout 150 s) before the new image starts.
+   - Keep `stop_signal: SIGTERM`: the base image's SIGQUIT would kill Horizon mid-job.
+   - The queue panel is at `/admin/horizon`, for instance administrators only.
 4. **`deploy.sh`:** copy it from `deploy/`, then run `chown deploy:deploy`, `chmod 750` and `bash -n deploy.sh`.
 5. **CI key:** create it with a forced command in `authorized_keys`. Store the GitHub secrets `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` and `VPS_KNOWN_HOSTS`, after checking the host fingerprint. Then set the variables `DEPLOY_URL=https://<domain>` and `DEPLOY_ENABLED=true`.
 6. **GHCR:** if the package is private, log in to `ghcr.io` on the VPS as `deploy`, with a `read:packages` token.
