@@ -100,6 +100,7 @@ class AppServiceProvider extends ServiceProvider
             'role' => Models\Role::class,
             'social_link' => Models\SocialLink::class,
             'tag' => Models\Tag::class,
+            'theme' => Models\Theme::class,
             'user' => Models\User::class,
             'workspace' => Models\Workspace::class,
         ]);

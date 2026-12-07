@@ -82,6 +82,7 @@ Administrators manage accounts at `/admin/users`.
    php artisan db:seed --class=SocialNetworkSeeder
    php artisan db:seed --class=ThemeSeeder
    ```
+   Other templates are added from their manifest: `php artisan themes:register path/to/sbblog.template.json`.
 3. Do a dry run and read the warnings:
    ```
    php artisan sbblog:import-v1 v1 --workspace=sysborg --blog=blog \

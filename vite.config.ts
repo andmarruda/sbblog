@@ -74,6 +74,8 @@ export default defineConfig({
             'composer.json',
             'docker-compose.yml',
             'docs/**',
+            // Written by ConformanceFixturesTest, which compares them byte for byte.
+            'resources/conformance/*.json',
             'resources/js/components/ui/*',
             'resources/views/mail/*',
         ],

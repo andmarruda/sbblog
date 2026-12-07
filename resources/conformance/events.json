@@ -1,0 +1,311 @@
+[
+    {
+        "sequence": 10,
+        "type": "integrations.updated",
+        "schema_version": 1,
+        "aggregate_type": "integrations",
+        "aggregate_id": "00000000-0000-7000-8000-000000000004",
+        "occurred_at": "2026-01-01T09:13:00+00:00",
+        "payload": {
+            "scope": "blog",
+            "article_id": null,
+            "integrations": [
+                {
+                    "id": "00000000-0000-7000-8000-000000000014",
+                    "config": {
+                        "measurement_id": "G-XXXXXXXXXX"
+                    },
+                    "provider": "ga4",
+                    "page_rule": null,
+                    "placement": "head",
+                    "consent_category": "analytics"
+                }
+            ],
+            "author_profile_id": null
+        }
+    },
+    {
+        "sequence": 11,
+        "type": "comment.approved",
+        "schema_version": 1,
+        "aggregate_type": "comment",
+        "aggregate_id": "00000000-0000-7000-8000-000000000013",
+        "occurred_at": "2026-01-01T09:14:00+00:00",
+        "payload": {
+            "comment": {
+                "id": "00000000-0000-7000-8000-000000000013",
+                "body": "Accusamus assumenda eius nesciunt. Esse vel dolorem et consequatur. Molestiae consequatur hic et aut. Harum voluptatem maiores animi nemo.",
+                "parent_id": null,
+                "article_id": "00000000-0000-7000-8000-00000000000e",
+                "created_at": "2026-01-01T09:03:00+00:00",
+                "author_name": "Adela Shanahan DVM"
+            }
+        }
+    },
+    {
+        "sequence": 12,
+        "type": "article.published",
+        "schema_version": 1,
+        "aggregate_type": "article",
+        "aggregate_id": "00000000-0000-7000-8000-000000000016",
+        "occurred_at": "2026-01-01T09:18:00+00:00",
+        "payload": {
+            "article": {
+                "id": "00000000-0000-7000-8000-000000000016",
+                "body": {
+                    "type": "doc",
+                    "content": [
+                        {
+                            "type": "heading",
+                            "attrs": {
+                                "level": 2
+                            },
+                            "content": [
+                                {
+                                    "text": "Eligendi iusto rerum.",
+                                    "type": "text"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "paragraph",
+                            "content": [
+                                {
+                                    "text": "Impedit iusto corrupti rerum ut ipsa et. Blanditiis consequatur nobis enim est ut nesciunt amet omnis. Et est itaque provident corporis. Quod culpa neque est doloribus.",
+                                    "type": "text"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "paragraph",
+                            "content": [
+                                {
+                                    "text": "Ad omnis et rerum cupiditate consequatur molestias ipsam. ",
+                                    "type": "text"
+                                },
+                                {
+                                    "text": "exercitationem nesciunt",
+                                    "type": "text",
+                                    "marks": [
+                                        {
+                                            "type": "bold"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "html": "<h2>Eligendi iusto rerum.</h2><p>Impedit iusto corrupti rerum ut ipsa et. Blanditiis consequatur nobis enim est ut nesciunt amet omnis. Et est itaque provident corporis. Quod culpa neque est doloribus.</p><p>Ad omnis et rerum cupiditate consequatur molestias ipsam. <strong>exercitationem nesciunt</strong></p>",
+                "slug": "aut-accusantium-provident-occaecati-enim-nemo-xxxx",
+                "tags": [
+                    {
+                        "id": "00000000-0000-7000-8000-000000000009",
+                        "name": "php",
+                        "slug": "php"
+                    }
+                ],
+                "cover": null,
+                "media": [],
+                "title": "Repudiandae iusto similique labore.",
+                "author": {
+                    "id": "00000000-0000-7000-8000-00000000000c",
+                    "bio": "Quibusdam aut ut deleniti id laboriosam et consequatur. Accusamus quia iure pariatur consequatur. Et similique nihil qui reiciendis laborum.",
+                    "slug": "percy-schaden-xxxx",
+                    "avatar": null,
+                    "display_name": "Percy Schaden",
+                    "social_links": []
+                },
+                "bgcolor": null,
+                "blog_id": "00000000-0000-7000-8000-000000000004",
+                "excerpt": "Eligendi iusto rerum. Impedit iusto corrupti rerum ut ipsa et. Blanditiis consequatur nobis enim est ut nesciunt amet omnis. Et est itaque provident corporis. Quod culpa neque est doloribus. Ad omnis et rerum cupiditate consequatur molestias ipsam. exercitationem nesciunt",
+                "category": {
+                    "id": "00000000-0000-7000-8000-000000000007",
+                    "name": "Latest news",
+                    "slug": "news",
+                    "bgcolor": "#226a1b",
+                    "position": 5,
+                    "parent_id": null
+                },
+                "language": "x-xxxxxxxxxx",
+                "revision": {
+                    "id": "00000000-0000-7000-8000-000000000017",
+                    "number": 1
+                },
+                "updated_at": "2026-01-01T09:15:00+00:00",
+                "description": "Magni rerum quis quas recusandae incidunt unde quia sed quaerat qui laboriosam impedit voluptas voluptatem hic excepturi velit.",
+                "published_at": "2026-01-01T09:15:00+00:00",
+                "translation_group_id": "00000000-0000-7000-8000-000000000015"
+            }
+        }
+    },
+    {
+        "sequence": 13,
+        "type": "comment.approved",
+        "schema_version": 1,
+        "aggregate_type": "comment",
+        "aggregate_id": "00000000-0000-7000-8000-000000000018",
+        "occurred_at": "2026-01-01T09:19:00+00:00",
+        "payload": {
+            "comment": {
+                "id": "00000000-0000-7000-8000-000000000018",
+                "body": "Esse quae consectetur sed unde molestiae. Eligendi est consequuntur corporis et architecto unde. Repudiandae numquam esse consequatur corporis accusamus. Unde facilis ab sit.",
+                "parent_id": null,
+                "article_id": "00000000-0000-7000-8000-00000000000e",
+                "created_at": "2026-01-01T09:16:00+00:00",
+                "author_name": "Carli Bartell"
+            }
+        }
+    },
+    {
+        "sequence": 13,
+        "type": "comment.approved",
+        "schema_version": 1,
+        "aggregate_type": "comment",
+        "aggregate_id": "00000000-0000-7000-8000-000000000018",
+        "occurred_at": "2026-01-01T09:19:00+00:00",
+        "payload": {
+            "comment": {
+                "id": "00000000-0000-7000-8000-000000000018",
+                "body": "Esse quae consectetur sed unde molestiae. Eligendi est consequuntur corporis et architecto unde. Repudiandae numquam esse consequatur corporis accusamus. Unde facilis ab sit.",
+                "parent_id": null,
+                "article_id": "00000000-0000-7000-8000-00000000000e",
+                "created_at": "2026-01-01T09:16:00+00:00",
+                "author_name": "Carli Bartell"
+            }
+        }
+    },
+    {
+        "sequence": 14,
+        "type": "tag.deleted",
+        "schema_version": 1,
+        "aggregate_type": "tag",
+        "aggregate_id": "00000000-0000-7000-8000-00000000000a",
+        "occurred_at": "2026-01-01T09:20:00+00:00",
+        "payload": {
+            "id": "00000000-0000-7000-8000-00000000000a"
+        }
+    },
+    {
+        "sequence": 15,
+        "type": "article.unpublished",
+        "schema_version": 1,
+        "aggregate_type": "article",
+        "aggregate_id": "00000000-0000-7000-8000-000000000011",
+        "occurred_at": "2026-01-01T09:21:00+00:00",
+        "payload": {
+            "id": "00000000-0000-7000-8000-000000000011",
+            "translation_group_id": "00000000-0000-7000-8000-000000000010"
+        }
+    },
+    {
+        "sequence": 16,
+        "type": "example.future",
+        "schema_version": 1,
+        "aggregate_type": "example",
+        "aggregate_id": "00000000-0000-7000-8000-000000000004",
+        "occurred_at": "2026-01-01T09:26:00+00:00",
+        "payload": {
+            "note": "A type added by a newer console. Skip it, but advance past its sequence."
+        }
+    },
+    {
+        "sequence": 17,
+        "type": "comment.removed",
+        "schema_version": 1,
+        "aggregate_type": "comment",
+        "aggregate_id": "00000000-0000-7000-8000-000000000013",
+        "occurred_at": "2026-01-01T09:22:00+00:00",
+        "payload": {
+            "id": "00000000-0000-7000-8000-000000000013",
+            "article_id": "00000000-0000-7000-8000-00000000000e"
+        }
+    },
+    {
+        "sequence": 18,
+        "type": "theme.updated",
+        "schema_version": 1,
+        "aggregate_type": "blog",
+        "aggregate_id": "00000000-0000-7000-8000-000000000004",
+        "occurred_at": "2026-01-01T09:23:00+00:00",
+        "payload": {
+            "theme": {
+                "slug": "id-voluptatem",
+                "config": {
+                    "show_author": true,
+                    "primary_color": "#112233"
+                },
+                "version": "1.0.0",
+                "package_name": "@sbblog/theme-id-voluptatem"
+            }
+        }
+    },
+    {
+        "sequence": 19,
+        "type": "integrations.updated",
+        "schema_version": 1,
+        "aggregate_type": "integrations",
+        "aggregate_id": "00000000-0000-7000-8000-00000000000c",
+        "occurred_at": "2026-01-01T09:24:00+00:00",
+        "payload": {
+            "scope": "author",
+            "article_id": null,
+            "integrations": [
+                {
+                    "id": "00000000-0000-7000-8000-000000000019",
+                    "config": {
+                        "measurement_id": "G-XXXXXXXXXX"
+                    },
+                    "provider": "ga4",
+                    "page_rule": null,
+                    "placement": "head",
+                    "consent_category": "analytics"
+                }
+            ],
+            "author_profile_id": "00000000-0000-7000-8000-00000000000c"
+        }
+    },
+    {
+        "sequence": 20,
+        "type": "category.upserted",
+        "schema_version": 1,
+        "aggregate_type": "category",
+        "aggregate_id": "00000000-0000-7000-8000-000000000007",
+        "occurred_at": "2026-01-01T09:25:00+00:00",
+        "payload": {
+            "category": {
+                "id": "00000000-0000-7000-8000-000000000007",
+                "name": "Latest news",
+                "slug": "news",
+                "bgcolor": "#226a1b",
+                "position": 5,
+                "parent_id": null
+            }
+        }
+    },
+    {
+        "sequence": 21,
+        "type": "blog.updated",
+        "schema_version": 1,
+        "aggregate_type": "blog",
+        "aggregate_id": "00000000-0000-7000-8000-000000000004",
+        "occurred_at": "2026-01-01T09:26:00+00:00",
+        "payload": {
+            "blog": {
+                "id": "00000000-0000-7000-8000-000000000004",
+                "name": "Renamed blog",
+                "brand": null,
+                "title": "Qui Ut",
+                "slogan": "Deleniti quia corrupti.",
+                "languages": [
+                    "x-xxxxxxxxxx"
+                ],
+                "description": "Impedit ullam ullam non consectetur earum accusantium temporibus temporibus iure sed.",
+                "social_links": [],
+                "canonical_url": "https://www.raynor.info/labore-iusto-ipsam-enim-quibusdam-quaerat-rerum",
+                "comment_policy": "moderated",
+                "default_language": "x-xxxxxxxxxx"
+            }
+        }
+    }
+]

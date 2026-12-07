@@ -8,7 +8,7 @@ rewritten after it is accepted: a later record supersedes it.
 | [0001](0001-transport-delivery-policy.md) | Transport delivery policy: bounded retries, suspension and no concurrent delivery | Accepted |
 | [0002](0002-per-blog-event-delivery.md) | Per-blog event delivery: Cloudflare Queues or Kafka | Accepted |
 | [0003](0003-redis-internal-queues.md) | Redis and Horizon for internal queues | Accepted |
-| [0004](0004-edge-frontends-core-and-templates.md) | Blog frontends on Cloudflare Workers: `@sbblog/core` and templates | Proposed |
+| [0004](0004-frontends-core-and-templates.md) | Frontends in any language: open contract, TypeScript + Sass core, starter templates | Accepted |
 | [0005](0005-per-blog-encryption-keys.md) | Per-blog encryption keys | Proposed |
 
 ## Implementation order (once accepted)
@@ -29,5 +29,8 @@ rewritten after it is accepted: a later record supersedes it.
      `kafka` driver (`ext-rdkafka`, idempotent producer, optional consumer-group lag).
    - Remove the NATS, Redis and HTTP-pull stubs.
    - Document the bucket layout and Kafka message format in `events.md`.
-5. **ADR 0004:** a separate repository, outside the backend release. It starts with the bucket
-   layout and the D1 schema fixed by 0002.
+5. **ADR 0004:**
+   - In this repository: publish the JSON Schemas with conformance fixtures, add
+     `template.schema.json`, and let the theme catalog accept a template manifest.
+   - The TypeScript + Sass core and the starter templates live in separate repositories,
+     outside the backend release.

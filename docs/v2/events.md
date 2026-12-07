@@ -2,7 +2,8 @@
 
 The console never renders public pages. Every change a reader can see is written to the blog's
 **event log** (`outbox_events`), and frontends rebuild their own read store from it. This document
-is the contract for `@sbblog/core`.
+is the contract for any frontend, in any language (ADR 0004). `@sbblog/core` is the official
+TypeScript implementation.
 
 The JSON Schemas are the source of truth and live in this repo:
 
@@ -12,9 +13,12 @@ The JSON Schemas are the source of truth and live in this repo:
 | [`resources/schemas/events/envelope.schema.json`](../../resources/schemas/events/envelope.schema.json) | One event as returned by the sync API |
 | `resources/schemas/events/{type}.v{version}.schema.json` | The `payload` of each event type |
 | [`resources/schemas/events/common.schema.json`](../../resources/schemas/events/common.schema.json) | Shared shapes: article, author, category, tag, media, blog, comment, integration |
+| [`resources/schemas/template.schema.json`](../../resources/schemas/template.schema.json) | A template's manifest, `sbblog.template.json` (see Themes below) |
+| [`resources/conformance/`](../../resources/conformance/README.md) | Conformance fixtures: a snapshot, a delivered stream and the state a frontend must end with |
 
 Schema IDs are under `https://schemas.sbblog.dev/`. The console validates its own payloads against
-these files in CI, so a schema change is always a visible diff.
+these files in CI, so a schema change is always a visible diff. The GitHub Pages site publishes
+them under `/schemas/` and the fixtures under `/conformance/`.
 
 ## The log
 
@@ -77,6 +81,13 @@ avatars, brand), with absolute URLs and their variants (`webp`, `thumb`).
 declares (colors as `#rrggbb`, choices, switches, short texts); the console fills missing fields
 with the theme's defaults, so a frontend can read every declared key. The event is sent when a
 theme is activated, upgraded or reconfigured while active.
+
+**Templates.** A template declares those fields in its `sbblog.template.json` (validated by
+`template.schema.json`): slug, name, `package_name`, a semantic `version`, the runtimes it runs on
+and its fields (`color`, `select`, `boolean` or `text`, each with a default). An instance
+administrator adds it to the theme catalog with `php artisan themes:register path/to/sbblog.template.json`.
+A version can't be changed once registered. To change the fields, raise the version; blogs move to
+it with Upgrade, which keeps the values that still fit.
 
 ## Article body
 

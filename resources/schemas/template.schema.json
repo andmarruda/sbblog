@@ -1,0 +1,160 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schemas.sbblog.dev/template.schema.json",
+    "title": "Template manifest (sbblog.template.json)",
+    "description": "Describes a frontend template so the console's theme catalog can list it and build its settings form. Field values reach the frontend in theme.updated.config (ADR 0004).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "manifest_version",
+        "slug",
+        "name",
+        "package_name",
+        "version",
+        "runtimes",
+        "fields"
+    ],
+    "properties": {
+        "$schema": {
+            "type": "string"
+        },
+        "manifest_version": {
+            "const": 1
+        },
+        "slug": {
+            "description": "Catalog key. Never changes once registered.",
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "maxLength": 64
+        },
+        "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+        },
+        "description": {
+            "type": "string",
+            "maxLength": 1000
+        },
+        "package_name": {
+            "description": "The package or repository that holds the template's code, e.g. @acme/sbblog-theme-paper.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 214
+        },
+        "version": {
+            "description": "Semantic version of the template. Fields may only change with a new version.",
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?$"
+        },
+        "preview_url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://",
+            "maxLength": 2048
+        },
+        "runtimes": {
+            "description": "Where the template runs. 'other' covers anything not listed.",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+                "enum": ["cloudflare-workers", "node", "static", "other"]
+            }
+        },
+        "core": {
+            "description": "Version range of @sbblog/core the template was built with, if it uses it.",
+            "type": "string",
+            "maxLength": 64
+        },
+        "fields": {
+            "description": "Settings shown in the console. Keys must be unique.",
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+                "$ref": "#/$defs/field"
+            }
+        }
+    },
+    "$defs": {
+        "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "maxLength": 64
+        },
+        "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+        },
+        "group": {
+            "type": "string",
+            "maxLength": 60
+        },
+        "field": {
+            "oneOf": [
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["key", "type", "label", "default"],
+                    "properties": {
+                        "key": { "$ref": "#/$defs/key" },
+                        "type": { "const": "color" },
+                        "label": { "$ref": "#/$defs/label" },
+                        "group": { "$ref": "#/$defs/group" },
+                        "default": {
+                            "type": "string",
+                            "pattern": "^#[0-9a-fA-F]{6}$"
+                        }
+                    }
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["key", "type", "label", "options", "default"],
+                    "properties": {
+                        "key": { "$ref": "#/$defs/key" },
+                        "type": { "const": "select" },
+                        "label": { "$ref": "#/$defs/label" },
+                        "group": { "$ref": "#/$defs/group" },
+                        "options": {
+                            "type": "array",
+                            "minItems": 1,
+                            "uniqueItems": true,
+                            "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 60
+                            }
+                        },
+                        "default": { "type": "string" }
+                    }
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["key", "type", "label", "default"],
+                    "properties": {
+                        "key": { "$ref": "#/$defs/key" },
+                        "type": { "const": "boolean" },
+                        "label": { "$ref": "#/$defs/label" },
+                        "group": { "$ref": "#/$defs/group" },
+                        "default": { "type": "boolean" }
+                    }
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["key", "type", "label", "default"],
+                    "properties": {
+                        "key": { "$ref": "#/$defs/key" },
+                        "type": { "const": "text" },
+                        "label": { "$ref": "#/$defs/label" },
+                        "group": { "$ref": "#/$defs/group" },
+                        "default": { "type": "string", "maxLength": 200 }
+                    }
+                }
+            ]
+        }
+    }
+}

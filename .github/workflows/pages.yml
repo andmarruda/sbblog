@@ -1,6 +1,7 @@
 name: pages
 
-# Publishes the static site in site/ (landing page and About) to GitHub Pages.
+# Publishes the static site in site/ (landing page and About) to GitHub Pages, with the frontend
+# contract (ADR 0004): the JSON Schemas under /schemas and the conformance fixtures under /conformance.
 on:
   push:
     branches:
@@ -9,6 +10,8 @@ on:
       - feature/laravel-13
     paths:
       - 'site/**'
+      - 'resources/schemas/**'
+      - 'resources/conformance/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -30,6 +33,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - name: Add the frontend contract
+        run: |
+          cp -R resources/schemas site/schemas
+          cp -R resources/conformance site/conformance
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

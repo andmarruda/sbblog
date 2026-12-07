@@ -1,0 +1,274 @@
+{
+    "last_sequence": 21,
+    "blog": {
+        "id": "00000000-0000-7000-8000-000000000004",
+        "name": "Renamed blog",
+        "brand": null,
+        "title": "Qui Ut",
+        "slogan": "Deleniti quia corrupti.",
+        "languages": [
+            "x-xxxxxxxxxx"
+        ],
+        "description": "Impedit ullam ullam non consectetur earum accusantium temporibus temporibus iure sed.",
+        "social_links": [],
+        "canonical_url": "https://www.raynor.info/labore-iusto-ipsam-enim-quibusdam-quaerat-rerum",
+        "comment_policy": "moderated",
+        "default_language": "x-xxxxxxxxxx"
+    },
+    "theme": {
+        "slug": "id-voluptatem",
+        "config": {
+            "show_author": true,
+            "primary_color": "#112233"
+        },
+        "version": "1.0.0",
+        "package_name": "@sbblog/theme-id-voluptatem"
+    },
+    "categories": {
+        "00000000-0000-7000-8000-000000000007": {
+            "id": "00000000-0000-7000-8000-000000000007",
+            "name": "Latest news",
+            "slug": "news",
+            "bgcolor": "#226a1b",
+            "position": 5,
+            "parent_id": null
+        },
+        "00000000-0000-7000-8000-000000000008": {
+            "id": "00000000-0000-7000-8000-000000000008",
+            "name": "Guides",
+            "slug": "guides",
+            "parent_id": null,
+            "bgcolor": "#ec29dc",
+            "position": 9
+        }
+    },
+    "tags": {
+        "00000000-0000-7000-8000-000000000009": {
+            "id": "00000000-0000-7000-8000-000000000009",
+            "name": "php",
+            "slug": "php"
+        }
+    },
+    "authors": {
+        "00000000-0000-7000-8000-00000000000c": {
+            "id": "00000000-0000-7000-8000-00000000000c",
+            "display_name": "Percy Schaden",
+            "slug": "percy-schaden-xxxx",
+            "bio": "Quibusdam aut ut deleniti id laboriosam et consequatur. Accusamus quia iure pariatur consequatur. Et similique nihil qui reiciendis laborum.",
+            "avatar": null,
+            "social_links": []
+        }
+    },
+    "articles": {
+        "00000000-0000-7000-8000-00000000000e": {
+            "id": "00000000-0000-7000-8000-00000000000e",
+            "blog_id": "00000000-0000-7000-8000-000000000004",
+            "translation_group_id": "00000000-0000-7000-8000-00000000000d",
+            "language": "x-xxxxxxxxxx",
+            "slug": "voluptatum-ex-sit-nam-xxxx",
+            "title": "Veritatis deleniti sed reiciendis quia libero vitae culpa.",
+            "description": "Corporis facere et quam ratione non hic consequatur et maxime occaecati et nam consequatur perferendis.",
+            "excerpt": "Exercitationem error illo dolores. Rerum iure consequatur quod dolor assumenda deleniti. Quo et voluptate autem eaque sint. Incidunt iste similique dolores autem nesciunt. Atque omnis cumque sed. Debitis sit ut velit. Ipsa nihil aut enim corrupti. Et ullam hic similique molestiae...",
+            "body": {
+                "type": "doc",
+                "content": [
+                    {
+                        "type": "heading",
+                        "attrs": {
+                            "level": 2
+                        },
+                        "content": [
+                            {
+                                "text": "Exercitationem error illo dolores.",
+                                "type": "text"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {
+                                "text": "Rerum iure consequatur quod dolor assumenda deleniti. Quo et voluptate autem eaque sint. Incidunt iste similique dolores autem nesciunt. Atque omnis cumque sed. Debitis sit ut velit. Ipsa nihil aut enim corrupti.",
+                                "type": "text"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {
+                                "text": "Et ullam hic similique molestiae dolorem. ",
+                                "type": "text"
+                            },
+                            {
+                                "text": "facere adipisci",
+                                "type": "text",
+                                "marks": [
+                                    {
+                                        "type": "bold"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            "html": "<h2>Exercitationem error illo dolores.</h2><p>Rerum iure consequatur quod dolor assumenda deleniti. Quo et voluptate autem eaque sint. Incidunt iste similique dolores autem nesciunt. Atque omnis cumque sed. Debitis sit ut velit. Ipsa nihil aut enim corrupti.</p><p>Et ullam hic similique molestiae dolorem. <strong>facere adipisci</strong></p>",
+            "cover": null,
+            "media": [],
+            "author": {
+                "id": "00000000-0000-7000-8000-00000000000c",
+                "display_name": "Percy Schaden",
+                "slug": "percy-schaden-xxxx",
+                "bio": "Quibusdam aut ut deleniti id laboriosam et consequatur. Accusamus quia iure pariatur consequatur. Et similique nihil qui reiciendis laborum.",
+                "avatar": null,
+                "social_links": []
+            },
+            "category": {
+                "id": "00000000-0000-7000-8000-000000000007",
+                "name": "News",
+                "slug": "news",
+                "parent_id": null,
+                "bgcolor": "#226a1b",
+                "position": 5
+            },
+            "tags": [
+                {
+                    "id": "00000000-0000-7000-8000-000000000009",
+                    "name": "php",
+                    "slug": "php"
+                }
+            ],
+            "bgcolor": null,
+            "published_at": "2026-01-01T09:01:00+00:00",
+            "updated_at": "2026-01-01T09:01:00+00:00",
+            "revision": {
+                "id": "00000000-0000-7000-8000-00000000000f",
+                "number": 1
+            }
+        },
+        "00000000-0000-7000-8000-000000000016": {
+            "id": "00000000-0000-7000-8000-000000000016",
+            "body": {
+                "type": "doc",
+                "content": [
+                    {
+                        "type": "heading",
+                        "attrs": {
+                            "level": 2
+                        },
+                        "content": [
+                            {
+                                "text": "Eligendi iusto rerum.",
+                                "type": "text"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {
+                                "text": "Impedit iusto corrupti rerum ut ipsa et. Blanditiis consequatur nobis enim est ut nesciunt amet omnis. Et est itaque provident corporis. Quod culpa neque est doloribus.",
+                                "type": "text"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {
+                                "text": "Ad omnis et rerum cupiditate consequatur molestias ipsam. ",
+                                "type": "text"
+                            },
+                            {
+                                "text": "exercitationem nesciunt",
+                                "type": "text",
+                                "marks": [
+                                    {
+                                        "type": "bold"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            "html": "<h2>Eligendi iusto rerum.</h2><p>Impedit iusto corrupti rerum ut ipsa et. Blanditiis consequatur nobis enim est ut nesciunt amet omnis. Et est itaque provident corporis. Quod culpa neque est doloribus.</p><p>Ad omnis et rerum cupiditate consequatur molestias ipsam. <strong>exercitationem nesciunt</strong></p>",
+            "slug": "aut-accusantium-provident-occaecati-enim-nemo-xxxx",
+            "tags": [
+                {
+                    "id": "00000000-0000-7000-8000-000000000009",
+                    "name": "php",
+                    "slug": "php"
+                }
+            ],
+            "cover": null,
+            "media": [],
+            "title": "Repudiandae iusto similique labore.",
+            "author": {
+                "id": "00000000-0000-7000-8000-00000000000c",
+                "bio": "Quibusdam aut ut deleniti id laboriosam et consequatur. Accusamus quia iure pariatur consequatur. Et similique nihil qui reiciendis laborum.",
+                "slug": "percy-schaden-xxxx",
+                "avatar": null,
+                "display_name": "Percy Schaden",
+                "social_links": []
+            },
+            "bgcolor": null,
+            "blog_id": "00000000-0000-7000-8000-000000000004",
+            "excerpt": "Eligendi iusto rerum. Impedit iusto corrupti rerum ut ipsa et. Blanditiis consequatur nobis enim est ut nesciunt amet omnis. Et est itaque provident corporis. Quod culpa neque est doloribus. Ad omnis et rerum cupiditate consequatur molestias ipsam. exercitationem nesciunt",
+            "category": {
+                "id": "00000000-0000-7000-8000-000000000007",
+                "name": "Latest news",
+                "slug": "news",
+                "bgcolor": "#226a1b",
+                "position": 5,
+                "parent_id": null
+            },
+            "language": "x-xxxxxxxxxx",
+            "revision": {
+                "id": "00000000-0000-7000-8000-000000000017",
+                "number": 1
+            },
+            "updated_at": "2026-01-01T09:15:00+00:00",
+            "description": "Magni rerum quis quas recusandae incidunt unde quia sed quaerat qui laboriosam impedit voluptas voluptatem hic excepturi velit.",
+            "published_at": "2026-01-01T09:15:00+00:00",
+            "translation_group_id": "00000000-0000-7000-8000-000000000015"
+        }
+    },
+    "comments": {
+        "00000000-0000-7000-8000-000000000018": {
+            "id": "00000000-0000-7000-8000-000000000018",
+            "body": "Esse quae consectetur sed unde molestiae. Eligendi est consequuntur corporis et architecto unde. Repudiandae numquam esse consequatur corporis accusamus. Unde facilis ab sit.",
+            "parent_id": null,
+            "article_id": "00000000-0000-7000-8000-00000000000e",
+            "created_at": "2026-01-01T09:16:00+00:00",
+            "author_name": "Carli Bartell"
+        }
+    },
+    "integrations": {
+        "author:00000000-0000-7000-8000-00000000000c": [
+            {
+                "id": "00000000-0000-7000-8000-000000000019",
+                "config": {
+                    "measurement_id": "G-XXXXXXXXXX"
+                },
+                "provider": "ga4",
+                "page_rule": null,
+                "placement": "head",
+                "consent_category": "analytics"
+            }
+        ],
+        "blog": [
+            {
+                "id": "00000000-0000-7000-8000-000000000014",
+                "provider": "ga4",
+                "config": {
+                    "measurement_id": "G-XXXXXXXXXX"
+                },
+                "placement": "head",
+                "consent_category": "analytics",
+                "page_rule": null
+            }
+        ]
+    }
+}
