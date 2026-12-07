@@ -6,9 +6,10 @@ use App\Enums\TransportDriver;
 use App\Enums\TransportStatus;
 use App\Models\EventTransport;
 use App\Publishing\DeliveryPolicy;
+use App\Publishing\Transports\CloudflareTransport;
+use App\Publishing\Transports\KafkaTransport;
 use App\Publishing\Transports\Transport;
 use App\Publishing\Transports\TransportFailed;
-use App\Publishing\Transports\UnavailableTransport;
 use App\Publishing\Transports\WebhookTransport;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -54,7 +55,8 @@ class DispatchEvents implements ShouldBeUnique, ShouldQueue
     {
         return match ($driver) {
             TransportDriver::Webhook => app(WebhookTransport::class),
-            default => app(UnavailableTransport::class),
+            TransportDriver::Cloudflare => app(CloudflareTransport::class),
+            TransportDriver::Kafka => app(KafkaTransport::class),
         };
     }
 

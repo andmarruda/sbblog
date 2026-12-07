@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Blogs;
 
+use App\Actions\Blogs\ConfigureDelivery;
 use App\Models\Language;
 use App\Models\Workspace;
 use App\Support\Slug;
@@ -35,6 +36,7 @@ class StoreBlogRequest extends FormRequest
                 Rule::notIn(['settings']),
             ],
             'language_id' => ['required', 'uuid', Rule::exists(Language::class, 'id')],
+            ...ConfigureDelivery::rules(),
         ];
     }
 }

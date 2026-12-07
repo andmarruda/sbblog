@@ -41,6 +41,7 @@ type Props = {
     upcoming: ArticleItem[];
     laggingFrontends: { id: string; name: string; behind: number }[];
     suspendedTransports: number;
+    stalledConsumers: number;
     analyticsUrl: string | null;
 };
 
@@ -129,6 +130,7 @@ export default function BlogDashboard({
     upcoming,
     laggingFrontends,
     suspendedTransports,
+    stalledConsumers,
     analyticsUrl,
 }: Props) {
     const { t, formatDate, formatNumber } = useTranslation();
@@ -166,6 +168,18 @@ export default function BlogDashboard({
                     {t(
                         'Event delivery is suspended for :count transport(s). No event is lost: fix the destination and resume.',
                         { count: formatNumber(suspendedTransports) },
+                    )}
+                </Link>
+            )}
+
+            {stalledConsumers > 0 && can('frontends.manage') && (
+                <Link
+                    href={publishing(args)}
+                    className="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"
+                >
+                    <TriangleAlert className="size-4" />
+                    {t(
+                        'The frontend stopped applying events: its consumer is behind and has not moved for a while.',
                     )}
                 </Link>
             )}

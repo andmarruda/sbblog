@@ -55,6 +55,8 @@ class BlogDashboardController extends Controller
             ]),
             // ADR 0001: a suspended transport needs someone to fix its destination.
             'suspendedTransports' => $blog->eventTransports()->where('enabled', true)->where('status', TransportStatus::Suspended)->count(),
+            // ADR 0002: the Worker or Kafka consumer stopped applying events.
+            'stalledConsumers' => $blog->eventTransports()->where('enabled', true)->withStalledConsumer()->count(),
             // GA4 reports, with article/author/category dimensions, live in Google Analytics.
             'analyticsUrl' => $ga4 ? 'https://analytics.google.com/analytics/web/' : null,
         ]);

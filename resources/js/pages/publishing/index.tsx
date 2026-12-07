@@ -12,6 +12,10 @@ import {
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/app/confirm-dialog';
+import {
+    DeliveryFields,
+    type DeliveryMode,
+} from '@/components/app/delivery-fields';
 import { EmptyState } from '@/components/app/empty-state';
 import { FormField } from '@/components/app/form-field';
 import { PageHeader } from '@/components/app/page-header';
@@ -44,6 +48,7 @@ import {
     store as storeFrontend,
     token,
 } from '@/routes/publishing/frontends';
+import { update as updateDelivery } from '@/routes/publishing/delivery';
 import { store as buildSnapshot } from '@/routes/publishing/snapshots';
 import {
     destroy as destroyTransport,
@@ -98,7 +103,18 @@ type Props = {
             duration_ms: number;
             created_at: string | null;
         }[];
+        consumer_position: number | null;
+        consumer_lag: number | null;
+        consumer_progress_at: string | null;
+        consumer_checked_at: string | null;
+        consumer_stalled: boolean;
     }[];
+    delivery: {
+        mode: DeliveryMode;
+        transport: Props['transports'][number] | null;
+        config: Record<string, string | null>;
+        has_secret: boolean;
+    };
     defaultMaxAttempts: number;
     storeAdapters: string[];
     syncUrl: string;
@@ -134,11 +150,248 @@ function Secret({ label, value }: { label: string; value: string }) {
     );
 }
 
+type Transport = Props['transports'][number];
+
+function TransportRow({
+    transport,
+    label,
+    defaultMaxAttempts,
+    removeTitle,
+}: {
+    transport: Transport;
+    label: string;
+    defaultMaxAttempts: number;
+    removeTitle: string;
+}) {
+    const { t, formatDate, formatNumber } = useTranslation();
+    const args = useBlogRoute();
+
+    return (
+        <li className="space-y-2 p-3">
+            <div className="flex flex-wrap items-center gap-3">
+                <p className="min-w-0 flex-1 truncate font-mono text-sm">
+                    {label}
+                </p>
+                {transport.status === 'suspended' && (
+                    <Badge variant="destructive">{t('Suspended')}</Badge>
+                )}
+                {transport.behind > 0 && (
+                    <Badge variant="outline">
+                        {t(':count events behind', {
+                            count: formatNumber(transport.behind),
+                        })}
+                    </Badge>
+                )}
+                <Switch
+                    checked={transport.enabled}
+                    aria-label={t('Enabled')}
+                    onCheckedChange={(enabled) =>
+                        router.patch(
+                            updateTransport({
+                                ...args,
+                                eventTransport: transport.id,
+                            }),
+                            { enabled },
+                            { preserveScroll: true },
+                        )
+                    }
+                />
+                <Select
+                    value={
+                        transport.max_attempts === null
+                            ? 'default'
+                            : String(transport.max_attempts)
+                    }
+                    onValueChange={(value) =>
+                        router.patch(
+                            updateTransport({
+                                ...args,
+                                eventTransport: transport.id,
+                            }),
+                            {
+                                max_attempts:
+                                    value === 'default' ? null : Number(value),
+                            },
+                            { preserveScroll: true },
+                        )
+                    }
+                >
+                    <SelectTrigger size="sm" aria-label={t('Attempts')}>
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="default">
+                            {t(':count attempts (default)', {
+                                count: defaultMaxAttempts,
+                            })}
+                        </SelectItem>
+                        {Array.from(
+                            { length: 10 },
+                            (_, index) => index + 1,
+                        ).map((count) => (
+                            <SelectItem key={count} value={String(count)}>
+                                {t(':count attempts', {
+                                    count,
+                                })}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+                {transport.status === 'suspended' && (
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                            router.post(
+                                resume({
+                                    ...args,
+                                    eventTransport: transport.id,
+                                }),
+                                {},
+                                { preserveScroll: true },
+                            )
+                        }
+                    >
+                        <Play />
+                        {t('Resume')}
+                    </Button>
+                )}
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() =>
+                        router.post(
+                            test({
+                                ...args,
+                                eventTransport: transport.id,
+                            }),
+                            {},
+                            { preserveScroll: true },
+                        )
+                    }
+                >
+                    <Send />
+                    {t('Send test')}
+                </Button>
+                <ConfirmDialog
+                    trigger={
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={t('Delete')}
+                        >
+                            <Trash2 />
+                        </Button>
+                    }
+                    title={removeTitle}
+                    confirmLabel={t('Remove')}
+                    destructive
+                    onConfirm={() =>
+                        router.delete(
+                            destroyTransport({
+                                ...args,
+                                eventTransport: transport.id,
+                            }),
+                            { preserveScroll: true },
+                        )
+                    }
+                />
+            </div>
+            {transport.last_error && (
+                <p className="text-sm text-destructive">
+                    {formatDate(transport.last_error_at, true)}:{' '}
+                    {transport.last_error}
+                </p>
+            )}
+            {transport.status === 'active' && transport.next_attempt_at && (
+                <p className="text-sm text-muted-foreground">
+                    {t('Attempt :attempt of :max at :time.', {
+                        attempt: transport.failed_attempts + 1,
+                        max: transport.effective_max_attempts,
+                        time: formatDate(transport.next_attempt_at, true),
+                    })}
+                </p>
+            )}
+            {transport.status === 'suspended' && (
+                <p className="text-sm text-muted-foreground">
+                    {t(
+                        'Suspended since :time. The destination is checked every 5 minutes and delivery resumes from event :sequence.',
+                        {
+                            time: formatDate(transport.suspended_at, true),
+                            sequence: transport.last_dispatched_sequence + 1,
+                        },
+                    )}
+                </p>
+            )}
+            {transport.consumer_lag !== null && (
+                <p
+                    className={
+                        transport.consumer_stalled
+                            ? 'text-sm text-destructive'
+                            : 'text-sm text-muted-foreground'
+                    }
+                >
+                    {transport.consumer_stalled
+                        ? t(
+                              'The consumer is :count events behind and has not moved since :time.',
+                              {
+                                  count: formatNumber(transport.consumer_lag),
+                                  time: formatDate(
+                                      transport.consumer_progress_at,
+                                      true,
+                                  ),
+                              },
+                          )
+                        : t('Consumer: :count events behind, checked :time.', {
+                              count: formatNumber(transport.consumer_lag),
+                              time: formatDate(
+                                  transport.consumer_checked_at,
+                                  true,
+                              ),
+                          })}
+                </p>
+            )}
+            {transport.deliveries.length > 0 && (
+                <details className="text-sm">
+                    <summary className="cursor-pointer text-muted-foreground">
+                        {t('Delivery log (:count)', {
+                            count: transport.deliveries.length,
+                        })}
+                    </summary>
+                    <ul className="mt-2 space-y-1 font-mono text-xs">
+                        {transport.deliveries.map((delivery) => (
+                            <li
+                                key={delivery.id}
+                                className={
+                                    delivery.succeeded
+                                        ? 'text-muted-foreground'
+                                        : 'text-destructive'
+                                }
+                            >
+                                {formatDate(delivery.created_at, true)} · #
+                                {delivery.from_sequence}–{delivery.to_sequence}{' '}
+                                ·{' '}
+                                {t('attempt :attempt', {
+                                    attempt: delivery.attempt,
+                                })}{' '}
+                                · {delivery.http_status ?? '—'} ·{' '}
+                                {delivery.duration_ms} ms
+                                {delivery.error && ` · ${delivery.error}`}
+                            </li>
+                        ))}
+                    </ul>
+                </details>
+            )}
+        </li>
+    );
+}
+
 export default function Publishing({
     latestSequence,
     frontends,
     snapshots,
     transports,
+    delivery,
     defaultMaxAttempts,
     storeAdapters,
     syncUrl,
@@ -148,6 +401,14 @@ export default function Publishing({
     const args = useBlogRoute();
     const [adapter, setAdapter] = useState(storeAdapters[0] ?? 'sqlite');
     const [adding, setAdding] = useState(false);
+    const [changingDelivery, setChangingDelivery] = useState(false);
+    const primary = delivery.transport;
+    const destination =
+        delivery.mode === 'cloudflare'
+            ? `r2://${delivery.config.bucket ?? ''}`
+            : delivery.mode === 'kafka'
+              ? `${delivery.config.topic ?? ''} @ ${delivery.config.bootstrap_servers ?? ''}`
+              : '';
 
     return (
         <>
@@ -183,6 +444,83 @@ export default function Publishing({
                     value={newToken.token}
                 />
             )}
+
+            <SettingsSection
+                title={t('Delivery')}
+                description={
+                    delivery.mode === 'cloudflare'
+                        ? t(
+                              "Events are written to R2; a Cloudflare Queue wakes the blog's Worker.",
+                          )
+                        : delivery.mode === 'kafka'
+                          ? t(
+                                'Events are produced to Kafka, keyed by blog, in order.',
+                            )
+                          : t(
+                                'Pull only: the frontend fetches events from the sync API.',
+                            )
+                }
+            >
+                <div>
+                    <Dialog
+                        open={changingDelivery}
+                        onOpenChange={setChangingDelivery}
+                    >
+                        <DialogTrigger asChild>
+                            <Button variant="outline">
+                                {t('Change delivery')}
+                            </Button>
+                        </DialogTrigger>
+                        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+                            <DialogHeader>
+                                <DialogTitle>{t('Delivery')}</DialogTitle>
+                            </DialogHeader>
+                            <Form
+                                action={updateDelivery(args)}
+                                options={{ preserveScroll: true }}
+                                onSuccess={() => setChangingDelivery(false)}
+                                className="grid gap-4"
+                            >
+                                {({ processing, errors }) => (
+                                    <>
+                                        <DeliveryFields
+                                            errors={errors}
+                                            defaultMode={delivery.mode}
+                                            defaultConfig={delivery.config}
+                                            hasSecret={delivery.has_secret}
+                                        />
+                                        <p className="text-sm text-muted-foreground">
+                                            {t(
+                                                'A new destination starts after the latest event; its consumer loads the latest snapshot first.',
+                                            )}
+                                        </p>
+                                        <DialogFooter>
+                                            <Button
+                                                type="submit"
+                                                disabled={processing}
+                                            >
+                                                {t('Save')}
+                                            </Button>
+                                        </DialogFooter>
+                                    </>
+                                )}
+                            </Form>
+                        </DialogContent>
+                    </Dialog>
+                </div>
+                {primary && (
+                    <ul className="rounded-lg border">
+                        <TransportRow
+                            transport={primary}
+                            label={destination}
+                            defaultMaxAttempts={defaultMaxAttempts}
+                            removeTitle={t(
+                                'Stop pushing events? The blog falls back to pull only.',
+                            )}
+                        />
+                    </ul>
+                )}
+            </SettingsSection>
 
             <SettingsSection
                 title={t('Frontends')}
@@ -486,244 +824,13 @@ export default function Publishing({
                 {transports.length > 0 && (
                     <ul className="divide-y rounded-lg border">
                         {transports.map((transport) => (
-                            <li key={transport.id} className="space-y-2 p-3">
-                                <div className="flex flex-wrap items-center gap-3">
-                                    <p className="min-w-0 flex-1 truncate font-mono text-sm">
-                                        {transport.url}
-                                    </p>
-                                    {transport.status === 'suspended' && (
-                                        <Badge variant="destructive">
-                                            {t('Suspended')}
-                                        </Badge>
-                                    )}
-                                    {transport.behind > 0 && (
-                                        <Badge variant="outline">
-                                            {t(':count events behind', {
-                                                count: formatNumber(
-                                                    transport.behind,
-                                                ),
-                                            })}
-                                        </Badge>
-                                    )}
-                                    <Switch
-                                        checked={transport.enabled}
-                                        aria-label={t('Enabled')}
-                                        onCheckedChange={(enabled) =>
-                                            router.patch(
-                                                updateTransport({
-                                                    ...args,
-                                                    eventTransport:
-                                                        transport.id,
-                                                }),
-                                                { enabled },
-                                                { preserveScroll: true },
-                                            )
-                                        }
-                                    />
-                                    <Select
-                                        value={
-                                            transport.max_attempts === null
-                                                ? 'default'
-                                                : String(transport.max_attempts)
-                                        }
-                                        onValueChange={(value) =>
-                                            router.patch(
-                                                updateTransport({
-                                                    ...args,
-                                                    eventTransport:
-                                                        transport.id,
-                                                }),
-                                                {
-                                                    max_attempts:
-                                                        value === 'default'
-                                                            ? null
-                                                            : Number(value),
-                                                },
-                                                { preserveScroll: true },
-                                            )
-                                        }
-                                    >
-                                        <SelectTrigger
-                                            size="sm"
-                                            aria-label={t('Attempts')}
-                                        >
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="default">
-                                                {t(
-                                                    ':count attempts (default)',
-                                                    {
-                                                        count: defaultMaxAttempts,
-                                                    },
-                                                )}
-                                            </SelectItem>
-                                            {Array.from(
-                                                { length: 10 },
-                                                (_, index) => index + 1,
-                                            ).map((count) => (
-                                                <SelectItem
-                                                    key={count}
-                                                    value={String(count)}
-                                                >
-                                                    {t(':count attempts', {
-                                                        count,
-                                                    })}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                    {transport.status === 'suspended' && (
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={() =>
-                                                router.post(
-                                                    resume({
-                                                        ...args,
-                                                        eventTransport:
-                                                            transport.id,
-                                                    }),
-                                                    {},
-                                                    { preserveScroll: true },
-                                                )
-                                            }
-                                        >
-                                            <Play />
-                                            {t('Resume')}
-                                        </Button>
-                                    )}
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() =>
-                                            router.post(
-                                                test({
-                                                    ...args,
-                                                    eventTransport:
-                                                        transport.id,
-                                                }),
-                                                {},
-                                                { preserveScroll: true },
-                                            )
-                                        }
-                                    >
-                                        <Send />
-                                        {t('Send test')}
-                                    </Button>
-                                    <ConfirmDialog
-                                        trigger={
-                                            <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                aria-label={t('Delete')}
-                                            >
-                                                <Trash2 />
-                                            </Button>
-                                        }
-                                        title={t('Remove this webhook?')}
-                                        confirmLabel={t('Remove')}
-                                        destructive
-                                        onConfirm={() =>
-                                            router.delete(
-                                                destroyTransport({
-                                                    ...args,
-                                                    eventTransport:
-                                                        transport.id,
-                                                }),
-                                                { preserveScroll: true },
-                                            )
-                                        }
-                                    />
-                                </div>
-                                {transport.last_error && (
-                                    <p className="text-sm text-destructive">
-                                        {formatDate(
-                                            transport.last_error_at,
-                                            true,
-                                        )}
-                                        : {transport.last_error}
-                                    </p>
-                                )}
-                                {transport.status === 'active' &&
-                                    transport.next_attempt_at && (
-                                        <p className="text-sm text-muted-foreground">
-                                            {t(
-                                                'Attempt :attempt of :max at :time.',
-                                                {
-                                                    attempt:
-                                                        transport.failed_attempts +
-                                                        1,
-                                                    max: transport.effective_max_attempts,
-                                                    time: formatDate(
-                                                        transport.next_attempt_at,
-                                                        true,
-                                                    ),
-                                                },
-                                            )}
-                                        </p>
-                                    )}
-                                {transport.status === 'suspended' && (
-                                    <p className="text-sm text-muted-foreground">
-                                        {t(
-                                            'Suspended since :time. The destination is checked every 5 minutes and delivery resumes from event :sequence.',
-                                            {
-                                                time: formatDate(
-                                                    transport.suspended_at,
-                                                    true,
-                                                ),
-                                                sequence:
-                                                    transport.last_dispatched_sequence +
-                                                    1,
-                                            },
-                                        )}
-                                    </p>
-                                )}
-                                {transport.deliveries.length > 0 && (
-                                    <details className="text-sm">
-                                        <summary className="cursor-pointer text-muted-foreground">
-                                            {t('Delivery log (:count)', {
-                                                count: transport.deliveries
-                                                    .length,
-                                            })}
-                                        </summary>
-                                        <ul className="mt-2 space-y-1 font-mono text-xs">
-                                            {transport.deliveries.map(
-                                                (delivery) => (
-                                                    <li
-                                                        key={delivery.id}
-                                                        className={
-                                                            delivery.succeeded
-                                                                ? 'text-muted-foreground'
-                                                                : 'text-destructive'
-                                                        }
-                                                    >
-                                                        {formatDate(
-                                                            delivery.created_at,
-                                                            true,
-                                                        )}{' '}
-                                                        · #
-                                                        {delivery.from_sequence}
-                                                        –{delivery.to_sequence}{' '}
-                                                        ·{' '}
-                                                        {t('attempt :attempt', {
-                                                            attempt:
-                                                                delivery.attempt,
-                                                        })}{' '}
-                                                        ·{' '}
-                                                        {delivery.http_status ??
-                                                            '—'}{' '}
-                                                        · {delivery.duration_ms}{' '}
-                                                        ms
-                                                        {delivery.error &&
-                                                            ` · ${delivery.error}`}
-                                                    </li>
-                                                ),
-                                            )}
-                                        </ul>
-                                    </details>
-                                )}
-                            </li>
+                            <TransportRow
+                                key={transport.id}
+                                transport={transport}
+                                label={transport.url ?? ''}
+                                defaultMaxAttempts={defaultMaxAttempts}
+                                removeTitle={t('Remove this webhook?')}
+                            />
                         ))}
                     </ul>
                 )}

@@ -6,22 +6,25 @@ rewritten after it is accepted: a later record supersedes it.
 | ADR | Title | Status |
 | --- | --- | --- |
 | [0001](0001-transport-delivery-policy.md) | Transport delivery policy: bounded retries, suspension and no concurrent delivery | Accepted |
-| [0002](0002-cloudflare-edge-transport.md) | Deliver events to Cloudflare through R2, not Kafka | Proposed |
+| [0002](0002-per-blog-event-delivery.md) | Per-blog event delivery: Cloudflare Queues or Kafka | Accepted |
 | [0003](0003-redis-internal-queues.md) | Redis for internal queues and locks | Proposed |
 | [0004](0004-edge-frontends-core-and-templates.md) | Blog frontends on Cloudflare Workers: `@sbblog/core` and templates | Proposed |
+| [0005](0005-per-blog-encryption-keys.md) | Per-blog encryption keys | Proposed |
 
 ## Implementation order (once accepted)
 
-1. **ADR 0003:** add the `sbblog-redis` container, the `phpredis` extension, and switch the queue
+1. **ADR 0001:** done.
+2. **ADR 0003:** add the `sbblog-redis` container, the `phpredis` extension, and switch the queue
    and cache. Add a sweep that requeues media without variants.
-2. **ADR 0001:** add the delivery columns and the `transport_deliveries` table. Rewrite
-   `DispatchEvents` with a lock, a time budget and the retry and suspension rules. Add
-   `events:probe`, the "Resume" action and the suspension notice, plus tests.
-3. **ADR 0002:**
-   - Add the `r2` driver and the R2 transport form.
-   - Mirror snapshots to R2.
-   - Read `applied.json` and show the lag on the dashboard.
-   - Remove the Kafka, NATS and Redis stubs.
-   - Document the bucket layout in `events.md`.
-4. **ADR 0004:** separate repository, outside the backend release. It starts with the bucket
+3. **ADR 0005:**
+   - Add the master key, `blog_keys`, `BlogKeyring` and the `BlogEncrypted` cast.
+   - Generate a key in `CreateBlog`.
+   - Migrate `event_transports.config` to the blog key, and add the rotate and rewrap commands.
+4. **ADR 0002 (done):**
+   - Add `blogs.delivery_mode` and the delivery step in blog creation.
+   - Add the `cloudflare` driver (R2 objects, snapshot mirror, `applied.json` lag) and the
+     `kafka` driver (`ext-rdkafka`, idempotent producer, optional consumer-group lag).
+   - Remove the NATS, Redis and HTTP-pull stubs.
+   - Document the bucket layout and Kafka message format in `events.md`.
+5. **ADR 0004:** a separate repository, outside the backend release. It starts with the bucket
    layout and the D1 schema fixed by 0002.

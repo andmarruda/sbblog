@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Publishing;
 
+use App\Actions\Blogs\ConfigureDelivery;
+use App\Enums\DeliveryMode;
 use App\Enums\StoreAdapter;
 use App\Enums\TransportDriver;
 use App\Http\Controllers\Controller;
@@ -35,6 +37,8 @@ class PublishingController extends Controller
 
     public function index(Request $request, Workspace $workspace, Blog $blog): Response
     {
+        $primary = ConfigureDelivery::primary($blog);
+
         return Inertia::render('publishing/index', [
             'latestSequence' => $blog->event_sequence,
             'frontends' => $blog->frontends()->orderBy('name')->get()->map(fn (Frontend $frontend) => [
@@ -53,40 +57,61 @@ class PublishingController extends Controller
                 'size_bytes' => $snapshot->size_bytes,
                 'created_at' => $snapshot->created_at?->toIso8601String(),
             ]),
-            'transports' => $blog->eventTransports()->orderBy('created_at')->get()->map(fn (EventTransport $eventTransport) => [
-                'id' => $eventTransport->id,
-                'driver' => $eventTransport->driver->value,
-                'url' => $eventTransport->config['url'] ?? null,
-                'health_url' => $eventTransport->config['health_url'] ?? null,
-                'enabled' => $eventTransport->enabled,
-                'status' => $eventTransport->status->value,
-                'max_attempts' => $eventTransport->max_attempts,
-                'effective_max_attempts' => $eventTransport->maxAttempts(),
-                'failed_attempts' => $eventTransport->failed_attempts,
-                'next_attempt_at' => $eventTransport->next_attempt_at?->toIso8601String(),
-                'suspended_at' => $eventTransport->suspended_at?->toIso8601String(),
-                'last_dispatched_sequence' => $eventTransport->last_dispatched_sequence,
-                'behind' => max(0, $blog->event_sequence - $eventTransport->last_dispatched_sequence),
-                'last_error' => $eventTransport->last_error,
-                'last_error_at' => $eventTransport->last_error_at?->toIso8601String(),
-                'deliveries' => $eventTransport->deliveries()->latest('id')->limit(50)->get()->map(fn (TransportDelivery $delivery) => [
-                    'id' => $delivery->id,
-                    'from_sequence' => $delivery->from_sequence,
-                    'to_sequence' => $delivery->to_sequence,
-                    'attempt' => $delivery->attempt,
-                    'succeeded' => $delivery->succeeded,
-                    'http_status' => $delivery->http_status,
-                    'error' => $delivery->error,
-                    'duration_ms' => $delivery->duration_ms,
-                    'created_at' => $delivery->created_at?->toIso8601String(),
-                ]),
-            ]),
+            'delivery' => [
+                'mode' => $blog->delivery_mode->value,
+                'transport' => $primary === null ? null : $this->transport($blog, $primary),
+                'config' => ConfigureDelivery::safeConfig($primary),
+                'has_secret' => $primary !== null && collect(ConfigureDelivery::SECRETS)->contains(fn (string $field) => ($primary->config[$field] ?? null) !== null),
+            ],
+            'deliveryModes' => array_map(fn (DeliveryMode $mode) => $mode->value, DeliveryMode::cases()),
+            'transports' => $blog->eventTransports()->where('driver', TransportDriver::Webhook)->orderBy('created_at')->get()
+                ->map(fn (EventTransport $eventTransport) => $this->transport($blog, $eventTransport)),
             'defaultMaxAttempts' => max(1, (int) config('sbblog.publishing.transport_max_attempts')),
             'storeAdapters' => array_map(fn (StoreAdapter $adapter) => $adapter->value, StoreAdapter::cases()),
             'syncUrl' => route('sync.events'),
             // Shown once, right after creating or rotating a token.
             'newToken' => $request->session()->get('new_sync_token'),
         ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function transport(Blog $blog, EventTransport $eventTransport): array
+    {
+        return [
+            'id' => $eventTransport->id,
+            'driver' => $eventTransport->driver->value,
+            'url' => $eventTransport->config['url'] ?? null,
+            'health_url' => $eventTransport->config['health_url'] ?? null,
+            'enabled' => $eventTransport->enabled,
+            'status' => $eventTransport->status->value,
+            'max_attempts' => $eventTransport->max_attempts,
+            'effective_max_attempts' => $eventTransport->maxAttempts(),
+            'failed_attempts' => $eventTransport->failed_attempts,
+            'next_attempt_at' => $eventTransport->next_attempt_at?->toIso8601String(),
+            'suspended_at' => $eventTransport->suspended_at?->toIso8601String(),
+            'last_dispatched_sequence' => $eventTransport->last_dispatched_sequence,
+            'behind' => max(0, $blog->event_sequence - $eventTransport->last_dispatched_sequence),
+            'last_error' => $eventTransport->last_error,
+            'last_error_at' => $eventTransport->last_error_at?->toIso8601String(),
+            'deliveries' => $eventTransport->deliveries()->latest('id')->limit(50)->get()->map(fn (TransportDelivery $delivery) => [
+                'id' => $delivery->id,
+                'from_sequence' => $delivery->from_sequence,
+                'to_sequence' => $delivery->to_sequence,
+                'attempt' => $delivery->attempt,
+                'succeeded' => $delivery->succeeded,
+                'http_status' => $delivery->http_status,
+                'error' => $delivery->error,
+                'duration_ms' => $delivery->duration_ms,
+                'created_at' => $delivery->created_at?->toIso8601String(),
+            ]),
+            'consumer_position' => $eventTransport->consumer_position,
+            'consumer_lag' => $eventTransport->consumer_lag,
+            'consumer_progress_at' => $eventTransport->consumer_progress_at?->toIso8601String(),
+            'consumer_checked_at' => $eventTransport->consumer_checked_at?->toIso8601String(),
+            'consumer_stalled' => $eventTransport->consumerStalled(),
+        ];
     }
 
     public function storeFrontend(Request $request, Workspace $workspace, Blog $blog, AuditLogger $audit): RedirectResponse
@@ -161,7 +186,10 @@ class PublishingController extends Controller
 
         $eventTransport->update([
             ...$validated,
-            'config' => [...($eventTransport->config ?? []), ...$this->validateWebhook($request, create: false)],
+            // Cloudflare and Kafka settings change through updateDelivery, with a probe.
+            'config' => $eventTransport->driver === TransportDriver::Webhook
+                ? [...($eventTransport->config ?? []), ...$this->validateWebhook($request, create: false)]
+                : $eventTransport->config,
         ]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Saved.')]);
@@ -171,6 +199,17 @@ class PublishingController extends Controller
 
     public function testTransport(Workspace $workspace, Blog $blog, EventTransport $eventTransport): RedirectResponse
     {
+        // R2 and Kafka keep every message: a test event would land in the blog's real stream.
+        if ($eventTransport->driver !== TransportDriver::Webhook) {
+            $reachable = DispatchEvents::driver($eventTransport->driver)->probe($eventTransport);
+
+            Inertia::flash('toast', $reachable
+                ? ['type' => 'success', 'message' => __('The destination answers.')]
+                : ['type' => 'error', 'message' => __('The destination does not answer.')]);
+
+            return back();
+        }
+
         $ping = [[
             'sequence' => 0,
             'type' => 'transport.test',
@@ -190,6 +229,22 @@ class PublishingController extends Controller
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Test event delivered.')]);
+
+        return back();
+    }
+
+    /**
+     * Switches between Cloudflare, Kafka and pull only, or updates the current destination's
+     * settings (blank secrets keep the stored ones).
+     */
+    public function updateDelivery(Request $request, Workspace $workspace, Blog $blog, ConfigureDelivery $configureDelivery): RedirectResponse
+    {
+        /** @var array{delivery: array<string, mixed>} $validated */
+        $validated = $request->validate(ConfigureDelivery::rules(secretsOptional: ConfigureDelivery::primary($blog) !== null));
+
+        $configureDelivery->apply($blog, $configureDelivery->prepare($validated['delivery'], $blog), $request->user());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Delivery saved.')]);
 
         return back();
     }
@@ -215,6 +270,11 @@ class PublishingController extends Controller
     {
         $eventTransport->delete();
         $audit->record('transport.deleted', null, ['driver' => $eventTransport->driver->value], blog: $blog);
+
+        // Removing the Cloudflare or Kafka transport leaves the blog on pull.
+        if ($eventTransport->driver !== TransportDriver::Webhook) {
+            $blog->update(['delivery_mode' => DeliveryMode::Pull]);
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Transport removed.')]);
 

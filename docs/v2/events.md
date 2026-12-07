@@ -103,8 +103,46 @@ too often.
 ## Getting events
 
 `GET /api/sync?after={sequence}` with the frontend's sync token. New frontends first load the
-latest snapshot, then pull events after its `up_to_sequence`. Push transports (webhooks) deliver
-the same envelopes.
+latest snapshot, then pull events after its `up_to_sequence`. Push transports deliver the same
+envelopes: each blog picks **Cloudflare**, **Kafka** or **pull only** when it is created, and can
+add webhooks ([ADR 0002](adr/0002-per-blog-event-delivery.md)).
+
+### Cloudflare (R2 + Queues)
+
+The console writes into the blog's R2 bucket. An R2 event notification
+(`object-create`, prefix `blogs/`, suffix `.json`) puts the key on a Cloudflare Queue that the
+blog's Worker consumes.
+
+```
+blogs/{blog_id}/events/{sequence:012d}.json      one envelope, immutable
+blogs/{blog_id}/head.json                        {"sequence": N}: last event written
+blogs/{blog_id}/snapshots/{up_to:012d}.json.gz   gzip (Content-Encoding: gzip)
+blogs/{blog_id}/snapshots/latest.json            {"up_to_sequence": N, "key": "..."}
+blogs/{blog_id}/applied.json                     written by the Worker: {"sequence": N, "at": "..."}
+```
+
+**What the Worker does:**
+
+- Treat a notification as a nudge. Read your last applied sequence, then load
+  `events/{last+1}`, `{last+2}`, … until one is missing, and apply them in order.
+- Write `applied.json` afterwards. The console reads it every 5 minutes: it shows the lag, and it
+  flags a consumer that is behind and hasn't moved for 30 minutes (`SBBLOG_CONSUMER_STALL_MINUTES`).
+- A new Worker starts from `snapshots/latest.json`. The console uploads a snapshot as soon as the
+  destination is configured, and after every scheduled snapshot.
+
+### Kafka
+
+- **One message per event**, with the envelope as JSON in the value.
+- **The key is the blog ID**, so a blog's events stay in one partition, in order.
+- **Headers:** `sbblog-blog`, `sbblog-sequence`, `sbblog-type` and `sbblog-schema-version`.
+- **Producer:** idempotent, with `acks=all`. A batch counts as delivered only after the cluster
+  confirms every message.
+- **Size:** an event larger than the topic's `max.message.bytes` suspends the transport. It is
+  never truncated or skipped.
+- **New consumers** load `/api/sync/snapshot` with a frontend token, then consume from the
+  matching sequence.
+- **Lag:** with a consumer group configured, the console reads the group's committed offsets
+  every 5 minutes and shows the lag.
 
 ## Push delivery
 
@@ -128,3 +166,5 @@ Push transports follow [ADR 0001](adr/0001-transport-delivery-policy.md):
   - A webhook can declare a `health_url` that must answer 2xx. Without one, any HTTP answer to a
     `HEAD` on the webhook URL counts.
   - The Publishing page has a **Resume** button and the last 50 delivery attempts.
+  - Cloudflare transports probe with `HeadBucket`, Kafka transports with a metadata request for
+    the topic.

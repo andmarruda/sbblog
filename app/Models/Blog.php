@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\CommentPolicy;
+use App\Enums\DeliveryMode;
 use Database\Factories\BlogFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -20,10 +21,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property CommentPolicy $comment_policy
  * @property bool $autoconvert_webp
  * @property int $event_sequence
+ * @property DeliveryMode $delivery_mode
  */
 #[Fillable([
     'workspace_id', 'name', 'slug', 'canonical_url', 'title', 'slogan', 'description',
-    'brand_media_id', 'default_language_id', 'comment_policy', 'autoconvert_webp',
+    'brand_media_id', 'default_language_id', 'comment_policy', 'autoconvert_webp', 'delivery_mode',
 ])]
 class Blog extends Model
 {
@@ -39,6 +41,7 @@ class Blog extends Model
     {
         return [
             'comment_policy' => CommentPolicy::class,
+            'delivery_mode' => DeliveryMode::class,
             'autoconvert_webp' => 'boolean',
             'event_sequence' => 'integer',
         ];

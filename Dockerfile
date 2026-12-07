@@ -9,7 +9,8 @@ ARG PHP_IMAGE=serversideup/php:8.4-fpm-nginx@sha256:cdefb0bcd48c7d150919fe876db1
 FROM ${PHP_IMAGE} AS base
 USER root
 # gd: webp variants of uploads (ProcessMedia). exif: image orientation. intl and bcmath: Laravel helpers.
-RUN install-php-extensions gd exif intl bcmath
+# rdkafka: the Kafka event transport (ADR 0002).
+RUN install-php-extensions gd exif intl bcmath rdkafka
 USER www-data
 
 # --- Composer dependencies -----------------------------------------------------------------

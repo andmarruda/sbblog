@@ -7,6 +7,8 @@ use App\Authorization\Permissions;
 use App\Authorization\TwoFactorRequirement;
 use App\Listeners\AuthEventSubscriber;
 use App\Models;
+use App\Publishing\Kafka\KafkaClient;
+use App\Publishing\Kafka\RdKafkaClient;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -30,6 +32,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->scoped(PermissionResolver::class);
         $this->app->scoped(TwoFactorRequirement::class);
+        $this->app->bind(KafkaClient::class, RdKafkaClient::class);
     }
 
     /**

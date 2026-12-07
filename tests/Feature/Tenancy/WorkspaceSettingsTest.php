@@ -95,15 +95,15 @@ class WorkspaceSettingsTest extends TestCase
         $language = Language::query()->where('code', 'en-US')->value('id');
 
         $this->actingAs($editor)->post("/{$workspace->slug}/settings/blogs", [
-            'name' => 'News', 'language_id' => $language,
+            'name' => 'News', 'language_id' => $language, 'delivery' => ['mode' => 'pull'],
         ])->assertForbidden();
 
         $this->actingAs($admin)->post("/{$workspace->slug}/settings/blogs", [
-            'name' => 'News', 'language_id' => $language,
+            'name' => 'News', 'language_id' => $language, 'delivery' => ['mode' => 'pull'],
         ])->assertRedirect("/{$workspace->slug}/news");
 
         $this->actingAs($admin)->post("/{$workspace->slug}/settings/blogs", [
-            'name' => 'News 2', 'slug' => 'news', 'language_id' => $language,
+            'name' => 'News 2', 'slug' => 'news', 'language_id' => $language, 'delivery' => ['mode' => 'pull'],
         ])->assertSessionHasErrors('slug');
     }
 

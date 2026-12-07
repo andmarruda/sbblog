@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Workspaces;
 
+use App\Actions\Blogs\ConfigureDelivery;
 use App\Models\Language;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -17,6 +18,7 @@ class OnboardingRequest extends FormRequest
             'workspace_name' => ['required', 'string', 'max:120'],
             'blog_name' => ['required', 'string', 'max:120'],
             'language_id' => ['required', 'uuid', Rule::exists(Language::class, 'id')],
+            ...ConfigureDelivery::rules(),
         ];
     }
 

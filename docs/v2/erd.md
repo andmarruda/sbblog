@@ -404,7 +404,7 @@ erDiagram
   event_transports {
     uuid id PK
     uuid blog_id FK
-    string driver "http_pull | webhook | kafka | nats | redis"
+    string driver "webhook | cloudflare | kafka"
     text config "encrypted"
     boolean enabled
     bigint last_dispatched_sequence

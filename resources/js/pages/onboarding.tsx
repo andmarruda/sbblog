@@ -1,4 +1,5 @@
 import { Form } from '@inertiajs/react';
+import { DeliveryFields } from '@/components/app/delivery-fields';
 import { FormField } from '@/components/app/form-field';
 import { PageTitle } from '@/components/app/page-title';
 import { Button } from '@/components/ui/button';
@@ -78,6 +79,7 @@ export default function Onboarding({ languages, defaultLanguageId }: Props) {
                                 </SelectContent>
                             </Select>
                         </FormField>
+                        <DeliveryFields errors={errors} />
                         <Button type="submit" disabled={processing}>
                             {t('Create blog')}
                         </Button>

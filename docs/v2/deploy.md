@@ -23,6 +23,7 @@ nginx vhost and certificate. Then:
    - `DB_*` pointing at `postgres:5432`, plus `DB_NAME`, `DB_USER` and `DB_PASSWORD` for the backup;
    - `SESSION_DRIVER=database`, `CACHE_STORE=database` and `QUEUE_CONNECTION=database`;
    - `MAIL_*` (also used for the "event delivery suspended" notice);
+   - optionally `SBBLOG_CONSUMER_STALL_MINUTES` (default 30): when a Cloudflare Worker or Kafka consumer counts as stalled;
    - optionally `SBBLOG_TRANSPORT_MAX_ATTEMPTS` (default 2), `SBBLOG_TRANSPORT_BACKOFF_MINUTES` (default 1) and
      `SBBLOG_TRANSPORT_TIME_BUDGET_SECONDS` (default 60, keep it under the job's 120 s timeout);
    - `IMAGE_TAG=`.

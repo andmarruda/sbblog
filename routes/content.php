@@ -105,6 +105,7 @@ Route::prefix('publishing')->name('publishing.')->middleware('can:frontends.mana
     Route::post('frontends/{frontend:id}/token', [PublishingController::class, 'rotateToken'])->middleware('throttle:10,1')->name('frontends.token');
     Route::delete('frontends/{frontend:id}', [PublishingController::class, 'destroyFrontend'])->name('frontends.destroy');
     Route::post('snapshots', [PublishingController::class, 'buildSnapshot'])->middleware('throttle:6,1')->name('snapshots.store');
+    Route::put('delivery', [PublishingController::class, 'updateDelivery'])->middleware('throttle:10,1')->name('delivery.update');
     Route::post('transports', [PublishingController::class, 'storeTransport'])->name('transports.store');
     Route::patch('transports/{eventTransport:id}', [PublishingController::class, 'updateTransport'])->name('transports.update');
     Route::post('transports/{eventTransport:id}/test', [PublishingController::class, 'testTransport'])->middleware('throttle:10,1')->name('transports.test');

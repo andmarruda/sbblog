@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Workspaces;
 
+use App\Actions\Blogs\ConfigureDelivery;
 use App\Actions\Blogs\CreateBlog;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Blogs\StoreBlogRequest;
@@ -43,13 +44,14 @@ class WorkspaceBlogController extends Controller
         ]);
     }
 
-    public function store(StoreBlogRequest $request, Workspace $workspace, CreateBlog $createBlog): RedirectResponse
+    public function store(StoreBlogRequest $request, Workspace $workspace, CreateBlog $createBlog, ConfigureDelivery $configureDelivery): RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
         $validated = $request->validated();
+        $delivery = $configureDelivery->prepare($validated['delivery']);
 
-        $blog = $createBlog->handle($workspace, $user, $validated['name'], $validated['language_id'], $validated['slug'] ?? null);
+        $blog = $createBlog->handle($workspace, $user, $validated['name'], $validated['language_id'], $validated['slug'] ?? null, $delivery);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Blog created.')]);
 

@@ -114,7 +114,7 @@ class TenantAccessTest extends TestCase
         $this->actingAs($user)->post('/onboarding', [
             'workspace_name' => 'Acme',
             'blog_name' => 'Acme Blog',
-            'language_id' => $language,
+            'language_id' => $language, 'delivery' => ['mode' => 'pull'],
         ])->assertRedirect('/acme/acme-blog');
 
         $workspace = Workspace::query()->where('slug', 'acme')->sole();
@@ -128,10 +128,10 @@ class TenantAccessTest extends TestCase
         $language = Language::query()->where('code', 'pt-BR')->value('id');
 
         $this->actingAs(User::factory()->create())->post('/onboarding', [
-            'workspace_name' => 'Login', 'blog_name' => 'B', 'language_id' => $language,
+            'workspace_name' => 'Login', 'blog_name' => 'B', 'language_id' => $language, 'delivery' => ['mode' => 'pull'],
         ]);
         $this->actingAs(User::factory()->create())->post('/onboarding', [
-            'workspace_name' => 'Login', 'blog_name' => 'B', 'language_id' => $language,
+            'workspace_name' => 'Login', 'blog_name' => 'B', 'language_id' => $language, 'delivery' => ['mode' => 'pull'],
         ]);
 
         $this->assertEqualsCanonicalizing(['login-2', 'login-3'], Workspace::query()->pluck('slug')->all());

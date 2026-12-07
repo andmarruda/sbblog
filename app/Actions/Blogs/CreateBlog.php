@@ -6,17 +6,24 @@ use App\Enums\CommentPolicy;
 use App\Models\Blog;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Publishing\DeliverySetup;
 use App\Support\AuditLogger;
 use App\Support\Slug;
 use Illuminate\Support\Facades\DB;
 
 class CreateBlog
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly ConfigureDelivery $configureDelivery,
+    ) {}
 
-    public function handle(Workspace $workspace, User $creator, string $name, string $languageId, ?string $slug = null): Blog
+    /**
+     * @param  DeliverySetup|null  $delivery  Already validated and probed (ConfigureDelivery::prepare); null keeps pull-only.
+     */
+    public function handle(Workspace $workspace, User $creator, string $name, string $languageId, ?string $slug = null, ?DeliverySetup $delivery = null): Blog
     {
-        return DB::transaction(function () use ($workspace, $creator, $name, $languageId, $slug) {
+        return DB::transaction(function () use ($workspace, $creator, $name, $languageId, $slug, $delivery) {
             $blog = $workspace->blogs()->create([
                 'name' => $name,
                 'slug' => $slug ?? self::suggestSlug($workspace, $name),
@@ -29,6 +36,10 @@ class CreateBlog
             $blog->languages()->attach($languageId);
 
             $this->audit->record('blog.created', $blog, blog: $blog, actor: $creator);
+
+            if ($delivery !== null) {
+                $this->configureDelivery->apply($blog, $delivery, $creator);
+            }
 
             return $blog;
         });

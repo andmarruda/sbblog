@@ -64,6 +64,9 @@ reviewed on 2026-11-03, at the end of phase 10.
 
 ## Left for later
 
-- Kafka, NATS and Redis transports are stubbed. Review their credentials handling when they are built.
+- Cloudflare and Kafka credentials (ADR 0002) are encrypted with `APP_KEY` in `event_transports.config`.
+  They are never sent back to the browser, and blank secrets keep the stored value.
+  Kafka brokers must resolve to public addresses (SSRF), and the R2 endpoint is derived from the
+  account ID, never typed by the user. Per-blog keys are proposed in ADR 0005.
 - Passkey attestation is `none`, so authenticator models are not verified. That is enough for a CMS console. Revisit only if a customer requires certified authenticators.
 - Run an external penetration test before the public launch.

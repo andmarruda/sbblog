@@ -2,14 +2,19 @@
 
 namespace App\Jobs;
 
+use App\Enums\TransportDriver;
 use App\Models\Blog;
+use App\Models\EventTransport;
 use App\Models\Snapshot;
 use App\Publishing\BlogState;
 use App\Publishing\Events\PublishableEvent;
+use App\Publishing\Transports\CloudflareTransport;
+use App\Publishing\Transports\TransportFailed;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -31,7 +36,7 @@ class BuildSnapshot implements ShouldBeUnique, ShouldQueue
         return $this->blog->id;
     }
 
-    public function handle(): void
+    public function handle(CloudflareTransport $cloudflare): void
     {
         [$upTo, $events] = DB::transaction(function () {
             // One consistent view of the data and the sequence, without blocking writers. Only
@@ -68,5 +73,16 @@ class BuildSnapshot implements ShouldBeUnique, ShouldQueue
             'storage_path' => $path,
             'size_bytes' => strlen($gzipped),
         ]);
+
+        // Cloudflare Workers bootstrap from R2, never from the console (ADR 0002). A failed
+        // mirror is retried with the next snapshot; events keep flowing meanwhile.
+        $this->blog->eventTransports()->where('driver', TransportDriver::Cloudflare)->where('enabled', true)->get()
+            ->each(function (EventTransport $transport) use ($cloudflare, $upTo, $gzipped) {
+                try {
+                    $cloudflare->mirrorSnapshot($transport, $upTo, $gzipped);
+                } catch (TransportFailed $exception) {
+                    Log::warning('Could not mirror the snapshot to R2.', ['transport' => $transport->id, 'error' => $exception->getMessage()]);
+                }
+            });
     }
 }

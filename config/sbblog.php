@@ -61,6 +61,10 @@ return [
         'transport_backoff_minutes' => (int) env('SBBLOG_TRANSPORT_BACKOFF_MINUTES', 1),
         'transport_time_budget_seconds' => (int) env('SBBLOG_TRANSPORT_TIME_BUDGET_SECONDS', 60),
 
+        // ADR 0002: a Cloudflare Worker or Kafka consumer that stays behind without moving for
+        // this long is reported as stalled.
+        'consumer_stall_minutes' => (int) env('SBBLOG_CONSUMER_STALL_MINUTES', 30),
+
         // Webhooks to private or loopback addresses are refused (SSRF). Allow them only in
         // local development.
         'allow_private_webhooks' => (bool) env('SBBLOG_ALLOW_PRIVATE_WEBHOOKS', false),

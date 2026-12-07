@@ -2,6 +2,7 @@ import { Form, Link, router, usePage } from '@inertiajs/react';
 import { ArchiveRestore, BookOpen, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { EmptyState } from '@/components/app/empty-state';
+import { DeliveryFields } from '@/components/app/delivery-fields';
 import { FormField } from '@/components/app/form-field';
 import { PageTitle } from '@/components/app/page-title';
 import { SettingsSection } from '@/components/app/settings-section';
@@ -72,7 +73,7 @@ export default function WorkspaceBlogs({
                     {t('New blog')}
                 </Button>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
                 <DialogHeader>
                     <DialogTitle>{t('New blog')}</DialogTitle>
                     <DialogDescription>
@@ -147,6 +148,7 @@ export default function WorkspaceBlogs({
                                     </SelectContent>
                                 </Select>
                             </FormField>
+                            <DeliveryFields errors={errors} />
                             <DialogFooter>
                                 <Button type="submit" disabled={processing}>
                                     {t('Create blog')}

@@ -8,7 +8,8 @@ to fit in one PR.
 tenancy and access control, publishing core, content, integrations, publishing pipeline,
 engagement, apps and API, themes, security hardening, v1 import and launch tooling; see
 [security.md](security.md) and [deploy.md](deploy.md)), followed by 20 review cycles for phases
-0–6. Kafka, NATS and Redis transports are stubbed (webhook only). Left before launch: the VPS
+0–6. Push delivery is per blog: Cloudflare (R2 + Queues), Kafka or pull only, plus webhooks
+([ADR 0002](adr/0002-per-blog-event-delivery.md)). Left before launch: the VPS
 setup and the real v1 import, both by hand following [deploy.md](deploy.md).
 
 ## Decisions
