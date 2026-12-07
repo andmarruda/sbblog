@@ -11,7 +11,9 @@ use App\Models\Blog;
 use App\Models\EventTransport;
 use App\Models\Frontend;
 use App\Models\Snapshot;
+use App\Models\TransportDelivery;
 use App\Models\Workspace;
+use App\Publishing\DeliveryPolicy;
 use App\Support\AuditLogger;
 use App\Support\SafeUrl;
 use App\Support\SyncToken;
@@ -28,6 +30,9 @@ use Throwable;
  */
 class PublishingController extends Controller
 {
+    /** Upper bound for a transport's own max_attempts. */
+    private const MAX_ATTEMPTS = 10;
+
     public function index(Request $request, Workspace $workspace, Blog $blog): Response
     {
         return Inertia::render('publishing/index', [
@@ -52,12 +57,31 @@ class PublishingController extends Controller
                 'id' => $eventTransport->id,
                 'driver' => $eventTransport->driver->value,
                 'url' => $eventTransport->config['url'] ?? null,
+                'health_url' => $eventTransport->config['health_url'] ?? null,
                 'enabled' => $eventTransport->enabled,
+                'status' => $eventTransport->status->value,
+                'max_attempts' => $eventTransport->max_attempts,
+                'effective_max_attempts' => $eventTransport->maxAttempts(),
+                'failed_attempts' => $eventTransport->failed_attempts,
+                'next_attempt_at' => $eventTransport->next_attempt_at?->toIso8601String(),
+                'suspended_at' => $eventTransport->suspended_at?->toIso8601String(),
                 'last_dispatched_sequence' => $eventTransport->last_dispatched_sequence,
                 'behind' => max(0, $blog->event_sequence - $eventTransport->last_dispatched_sequence),
                 'last_error' => $eventTransport->last_error,
                 'last_error_at' => $eventTransport->last_error_at?->toIso8601String(),
+                'deliveries' => $eventTransport->deliveries()->latest('id')->limit(50)->get()->map(fn (TransportDelivery $delivery) => [
+                    'id' => $delivery->id,
+                    'from_sequence' => $delivery->from_sequence,
+                    'to_sequence' => $delivery->to_sequence,
+                    'attempt' => $delivery->attempt,
+                    'succeeded' => $delivery->succeeded,
+                    'http_status' => $delivery->http_status,
+                    'error' => $delivery->error,
+                    'duration_ms' => $delivery->duration_ms,
+                    'created_at' => $delivery->created_at?->toIso8601String(),
+                ]),
             ]),
+            'defaultMaxAttempts' => max(1, (int) config('sbblog.publishing.transport_max_attempts')),
             'storeAdapters' => array_map(fn (StoreAdapter $adapter) => $adapter->value, StoreAdapter::cases()),
             'syncUrl' => route('sync.events'),
             // Shown once, right after creating or rotating a token.
@@ -117,7 +141,7 @@ class PublishingController extends Controller
     {
         $eventTransport = $blog->eventTransports()->create([
             'driver' => TransportDriver::Webhook,
-            'config' => [...$this->validateWebhook($request), 'secret' => Str::random(40)],
+            'config' => [...$this->validateWebhook($request, create: true), 'secret' => Str::random(40)],
             'enabled' => true,
             // Start from now: history is available through a snapshot.
             'last_dispatched_sequence' => $blog->event_sequence,
@@ -130,11 +154,14 @@ class PublishingController extends Controller
 
     public function updateTransport(Request $request, Workspace $workspace, Blog $blog, EventTransport $eventTransport): RedirectResponse
     {
-        $validated = $request->validate(['enabled' => ['required', 'boolean']]);
+        $validated = $request->validate([
+            'enabled' => ['sometimes', 'boolean'],
+            'max_attempts' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:'.self::MAX_ATTEMPTS],
+        ]);
 
         $eventTransport->update([
-            'enabled' => $validated['enabled'],
-            'config' => $request->has('url') ? [...($eventTransport->config ?? []), ...$this->validateWebhook($request)] : $eventTransport->config,
+            ...$validated,
+            'config' => [...($eventTransport->config ?? []), ...$this->validateWebhook($request, create: false)],
         ]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Saved.')]);
@@ -167,6 +194,23 @@ class PublishingController extends Controller
         return back();
     }
 
+    /**
+     * Probes a suspended transport now instead of waiting for events:probe.
+     */
+    public function resumeTransport(Workspace $workspace, Blog $blog, EventTransport $eventTransport, DeliveryPolicy $policy, AuditLogger $audit): RedirectResponse
+    {
+        if (! $policy->resume($eventTransport)) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => __('The destination still does not answer. Delivery stays suspended.')]);
+
+            return back();
+        }
+
+        $audit->record('transport.resumed', $eventTransport, blog: $blog);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Delivery resumed from event :sequence.', ['sequence' => $eventTransport->last_dispatched_sequence + 1])]);
+
+        return back();
+    }
+
     public function destroyTransport(Workspace $workspace, Blog $blog, EventTransport $eventTransport, AuditLogger $audit): RedirectResponse
     {
         $eventTransport->delete();
@@ -191,19 +235,23 @@ class PublishingController extends Controller
     }
 
     /**
-     * @return array{url: string}
+     * The webhook URL (required when creating) and an optional health URL for the probe. Only
+     * the fields present in the request are returned.
+     *
+     * @return array{url?: string, health_url?: string|null}
      */
-    private function validateWebhook(Request $request): array
+    private function validateWebhook(Request $request, bool $create): array
     {
         // HTTPS only outside local development.
         $schemes = app()->isProduction() ? 'https' : 'https,http';
+        $public = fn (string $attribute, mixed $value, \Closure $fail) => SafeUrl::isPublic((string) $value)
+            ? null
+            : $fail(__('This address is not reachable from the internet.'));
 
-        /** @var array{url: string} */
-        return $request->validate(['url' => [
-            'required', "url:{$schemes}", 'max:500',
-            fn (string $attribute, mixed $value, \Closure $fail) => SafeUrl::isPublic((string) $value)
-                ? null
-                : $fail(__('This address is not reachable from the internet.')),
-        ]]);
+        /** @var array{url?: string, health_url?: string|null} */
+        return $request->validate([
+            'url' => [$create ? 'required' : 'sometimes', "url:{$schemes}", 'max:500', $public],
+            'health_url' => ['sometimes', 'nullable', "url:{$schemes}", 'max:500', $public],
+        ]);
     }
 }

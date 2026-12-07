@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Blog;
 use App\Models\Snapshot;
+use App\Models\TransportDelivery;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -11,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 #[Signature('events:prune {--days= : Keep events newer than this many days}')]
-#[Description('Delete old events already covered by a snapshot and delivered to every transport')]
+#[Description('Delete old events already covered by a snapshot and delivered to every transport, and old delivery attempts')]
 class PruneEvents extends Command
 {
     /** Older snapshots kept per blog, besides the latest. */
@@ -45,6 +46,8 @@ class PruneEvents extends Command
                     $old->delete();
                 });
         });
+
+        TransportDelivery::query()->where('created_at', '<', now()->subDays(TransportDelivery::RETENTION_DAYS))->delete();
 
         $this->info("Deleted {$deleted} event(s).");
 

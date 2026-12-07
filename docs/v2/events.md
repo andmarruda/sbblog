@@ -103,5 +103,28 @@ too often.
 ## Getting events
 
 `GET /api/sync?after={sequence}` with the frontend's sync token. New frontends first load the
-latest snapshot, then pull events after its `up_to_sequence`. Push transports (webhook, Kafka,
-NATS, Redis) deliver the same envelopes.
+latest snapshot, then pull events after its `up_to_sequence`. Push transports (webhooks) deliver
+the same envelopes.
+
+## Push delivery
+
+Push transports follow [ADR 0001](adr/0001-transport-delivery-policy.md):
+
+- **At least once, in order.**
+  - Batches go out in `sequence` order, and the console only moves a transport forward after the
+    destination acknowledges a batch (for a webhook, any 2xx).
+  - A crash between the acknowledgement and saving the position resends that batch. Deduplicate
+    on `(X-SBBlog-Blog, sequence)`: keep the last applied sequence per blog and ignore anything
+    at or below it.
+- **Never two deliveries of one transport at a time**, so batches never interleave.
+- **Bounded retries.**
+  - A failed batch is retried after 1, 2, 4… minutes, up to the transport's attempts (default 2,
+    `SBBLOG_TRANSPORT_MAX_ATTEMPTS`).
+  - Then the transport is **suspended** and the workspace owners and admins get an email.
+  - No event is skipped: delivery resumes from the same event.
+- **Probing.**
+  - Every 5 minutes the console checks whether a suspended destination answers again, and then
+    resumes on its own.
+  - A webhook can declare a `health_url` that must answer 2xx. Without one, any HTTP answer to a
+    `HEAD` on the webhook URL counts.
+  - The Publishing page has a **Resume** button and the last 50 delivery attempts.

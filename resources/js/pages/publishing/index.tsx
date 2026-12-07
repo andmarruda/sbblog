@@ -3,6 +3,7 @@ import {
     Copy,
     KeyRound,
     ListTree,
+    Play,
     Plus,
     RefreshCw,
     Send,
@@ -46,6 +47,7 @@ import {
 import { store as buildSnapshot } from '@/routes/publishing/snapshots';
 import {
     destroy as destroyTransport,
+    resume,
     store as storeTransport,
     test,
     update as updateTransport,
@@ -73,12 +75,31 @@ type Props = {
         id: string;
         driver: string;
         url: string | null;
+        health_url: string | null;
         enabled: boolean;
+        status: 'active' | 'suspended';
+        max_attempts: number | null;
+        effective_max_attempts: number;
+        failed_attempts: number;
+        next_attempt_at: string | null;
+        suspended_at: string | null;
         last_dispatched_sequence: number;
         behind: number;
         last_error: string | null;
         last_error_at: string | null;
+        deliveries: {
+            id: number;
+            from_sequence: number;
+            to_sequence: number;
+            attempt: number;
+            succeeded: boolean;
+            http_status: number | null;
+            error: string | null;
+            duration_ms: number;
+            created_at: string | null;
+        }[];
     }[];
+    defaultMaxAttempts: number;
     storeAdapters: string[];
     syncUrl: string;
     newToken: { frontend?: string; transport?: string; token: string } | null;
@@ -118,6 +139,7 @@ export default function Publishing({
     frontends,
     snapshots,
     transports,
+    defaultMaxAttempts,
     storeAdapters,
     syncUrl,
     newToken,
@@ -408,7 +430,7 @@ export default function Publishing({
             <SettingsSection
                 title={t('Webhooks')}
                 description={t(
-                    'Push every new event to a URL, signed with HMAC-SHA256. Kafka, NATS and Redis are coming soon.',
+                    'Push every new event to a URL, signed with HMAC-SHA256. A failing webhook is retried with backoff, then suspended until it answers again; no event is skipped.',
                 )}
             >
                 <Form
@@ -434,6 +456,26 @@ export default function Publishing({
                                     </p>
                                 )}
                             </div>
+                            <div className="flex-1">
+                                <Input
+                                    name="health_url"
+                                    type="url"
+                                    placeholder={t(
+                                        'Health check URL (optional)',
+                                    )}
+                                    aria-label={t(
+                                        'Health check URL (optional)',
+                                    )}
+                                    aria-invalid={
+                                        errors.health_url ? true : undefined
+                                    }
+                                />
+                                {errors.health_url && (
+                                    <p className="mt-1 text-sm text-destructive">
+                                        {errors.health_url}
+                                    </p>
+                                )}
+                            </div>
                             <Button type="submit" disabled={processing}>
                                 <Plus />
                                 {t('Add webhook')}
@@ -449,6 +491,11 @@ export default function Publishing({
                                     <p className="min-w-0 flex-1 truncate font-mono text-sm">
                                         {transport.url}
                                     </p>
+                                    {transport.status === 'suspended' && (
+                                        <Badge variant="destructive">
+                                            {t('Suspended')}
+                                        </Badge>
+                                    )}
                                     {transport.behind > 0 && (
                                         <Badge variant="outline">
                                             {t(':count events behind', {
@@ -473,6 +520,79 @@ export default function Publishing({
                                             )
                                         }
                                     />
+                                    <Select
+                                        value={
+                                            transport.max_attempts === null
+                                                ? 'default'
+                                                : String(transport.max_attempts)
+                                        }
+                                        onValueChange={(value) =>
+                                            router.patch(
+                                                updateTransport({
+                                                    ...args,
+                                                    eventTransport:
+                                                        transport.id,
+                                                }),
+                                                {
+                                                    max_attempts:
+                                                        value === 'default'
+                                                            ? null
+                                                            : Number(value),
+                                                },
+                                                { preserveScroll: true },
+                                            )
+                                        }
+                                    >
+                                        <SelectTrigger
+                                            size="sm"
+                                            aria-label={t('Attempts')}
+                                        >
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="default">
+                                                {t(
+                                                    ':count attempts (default)',
+                                                    {
+                                                        count: defaultMaxAttempts,
+                                                    },
+                                                )}
+                                            </SelectItem>
+                                            {Array.from(
+                                                { length: 10 },
+                                                (_, index) => index + 1,
+                                            ).map((count) => (
+                                                <SelectItem
+                                                    key={count}
+                                                    value={String(count)}
+                                                >
+                                                    {t(':count attempts', {
+                                                        count,
+                                                    })}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    {transport.status === 'suspended' && (
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() =>
+                                                router.post(
+                                                    resume({
+                                                        ...args,
+                                                        eventTransport:
+                                                            transport.id,
+                                                    }),
+                                                    {},
+                                                    { preserveScroll: true },
+                                                )
+                                            }
+                                        >
+                                            <Play />
+                                            {t('Resume')}
+                                        </Button>
+                                    )}
                                     <Button
                                         variant="ghost"
                                         size="sm"
@@ -524,6 +644,84 @@ export default function Publishing({
                                         )}
                                         : {transport.last_error}
                                     </p>
+                                )}
+                                {transport.status === 'active' &&
+                                    transport.next_attempt_at && (
+                                        <p className="text-sm text-muted-foreground">
+                                            {t(
+                                                'Attempt :attempt of :max at :time.',
+                                                {
+                                                    attempt:
+                                                        transport.failed_attempts +
+                                                        1,
+                                                    max: transport.effective_max_attempts,
+                                                    time: formatDate(
+                                                        transport.next_attempt_at,
+                                                        true,
+                                                    ),
+                                                },
+                                            )}
+                                        </p>
+                                    )}
+                                {transport.status === 'suspended' && (
+                                    <p className="text-sm text-muted-foreground">
+                                        {t(
+                                            'Suspended since :time. The destination is checked every 5 minutes and delivery resumes from event :sequence.',
+                                            {
+                                                time: formatDate(
+                                                    transport.suspended_at,
+                                                    true,
+                                                ),
+                                                sequence:
+                                                    transport.last_dispatched_sequence +
+                                                    1,
+                                            },
+                                        )}
+                                    </p>
+                                )}
+                                {transport.deliveries.length > 0 && (
+                                    <details className="text-sm">
+                                        <summary className="cursor-pointer text-muted-foreground">
+                                            {t('Delivery log (:count)', {
+                                                count: transport.deliveries
+                                                    .length,
+                                            })}
+                                        </summary>
+                                        <ul className="mt-2 space-y-1 font-mono text-xs">
+                                            {transport.deliveries.map(
+                                                (delivery) => (
+                                                    <li
+                                                        key={delivery.id}
+                                                        className={
+                                                            delivery.succeeded
+                                                                ? 'text-muted-foreground'
+                                                                : 'text-destructive'
+                                                        }
+                                                    >
+                                                        {formatDate(
+                                                            delivery.created_at,
+                                                            true,
+                                                        )}{' '}
+                                                        · #
+                                                        {delivery.from_sequence}
+                                                        –{delivery.to_sequence}{' '}
+                                                        ·{' '}
+                                                        {t('attempt :attempt', {
+                                                            attempt:
+                                                                delivery.attempt,
+                                                        })}{' '}
+                                                        ·{' '}
+                                                        {delivery.http_status ??
+                                                            '—'}{' '}
+                                                        · {delivery.duration_ms}{' '}
+                                                        ms
+                                                        {delivery.error &&
+                                                            ` · ${delivery.error}`}
+                                                    </li>
+                                                ),
+                                            )}
+                                        </ul>
+                                    </details>
                                 )}
                             </li>
                         ))}

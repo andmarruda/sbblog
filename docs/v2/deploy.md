@@ -22,7 +22,9 @@ nginx vhost and certificate. Then:
    - `APP_KEY`, `APP_ENV=production`, `APP_DEBUG=false` and `APP_URL=https://<domain>`;
    - `DB_*` pointing at `postgres:5432`, plus `DB_NAME`, `DB_USER` and `DB_PASSWORD` for the backup;
    - `SESSION_DRIVER=database`, `CACHE_STORE=database` and `QUEUE_CONNECTION=database`;
-   - `MAIL_*`;
+   - `MAIL_*` (also used for the "event delivery suspended" notice);
+   - optionally `SBBLOG_TRANSPORT_MAX_ATTEMPTS` (default 2), `SBBLOG_TRANSPORT_BACKOFF_MINUTES` (default 1) and
+     `SBBLOG_TRANSPORT_TIME_BUDGET_SECONDS` (default 60, keep it under the job's 120 s timeout);
    - `IMAGE_TAG=`.
 
    The session cookie is `Secure` automatically in production.

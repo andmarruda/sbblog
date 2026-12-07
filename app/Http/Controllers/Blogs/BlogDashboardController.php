@@ -6,6 +6,7 @@ use App\Enums\ArticleStatus;
 use App\Enums\CommentStatus;
 use App\Enums\IntegrationProvider;
 use App\Enums\SuggestionStatus;
+use App\Enums\TransportStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Article;
 use App\Models\ArticleSuggestion;
@@ -52,6 +53,8 @@ class BlogDashboardController extends Controller
                 'name' => $frontend->name,
                 'behind' => $blog->event_sequence - $frontend->last_acked_sequence,
             ]),
+            // ADR 0001: a suspended transport needs someone to fix its destination.
+            'suspendedTransports' => $blog->eventTransports()->where('enabled', true)->where('status', TransportStatus::Suspended)->count(),
             // GA4 reports, with article/author/category dimensions, live in Google Analytics.
             'analyticsUrl' => $ga4 ? 'https://analytics.google.com/analytics/web/' : null,
         ]);

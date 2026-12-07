@@ -3,19 +3,27 @@
 namespace App\Jobs;
 
 use App\Enums\TransportDriver;
+use App\Enums\TransportStatus;
 use App\Models\EventTransport;
+use App\Publishing\DeliveryPolicy;
 use App\Publishing\Transports\Transport;
+use App\Publishing\Transports\TransportFailed;
 use App\Publishing\Transports\UnavailableTransport;
 use App\Publishing\Transports\WebhookTransport;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * Delivers a transport's pending events in order, in batches. The position only moves after a
- * successful delivery; failures are recorded and retried on the next run.
+ * Delivers a transport's pending events in order, in batches (ADR 0001). The position only moves
+ * after a successful delivery; failures go through the DeliveryPolicy (backoff, then suspension).
+ *
+ * Never two deliveries of one transport at a time: a lock covers the whole run, the job is killed
+ * (timeout) before the queue could hand it to another worker (retry_after), and no batch starts
+ * once the time budget is spent.
  */
 class DispatchEvents implements ShouldBeUnique, ShouldQueue
 {
@@ -23,8 +31,14 @@ class DispatchEvents implements ShouldBeUnique, ShouldQueue
 
     public const BATCH = 100;
 
-    /** Batches per run, so one slow transport doesn't hold a worker forever. */
-    public const MAX_BATCHES = 20;
+    /** Seconds; must stay below the queue's retry_after (180). */
+    public int $timeout = 120;
+
+    /** Retries are the DeliveryPolicy's job: a timed-out run is picked up by the next events:dispatch. */
+    public int $tries = 1;
+
+    /** A crashed worker can't hold the unique lock longer than this. */
+    public int $uniqueFor = 300;
 
     /** The model may be gone by the time the job runs; then there's nothing to do. */
     public bool $deleteWhenMissingModels = true;
@@ -44,15 +58,23 @@ class DispatchEvents implements ShouldBeUnique, ShouldQueue
         };
     }
 
-    public function handle(): void
+    public function handle(DeliveryPolicy $policy): void
+    {
+        Cache::lock("transport:{$this->transport->id}", $this->uniqueFor)->get(fn () => $this->deliver($policy));
+    }
+
+    private function deliver(DeliveryPolicy $policy): void
     {
         $transport = $this->transport->fresh();
 
-        if ($transport === null || ! $transport->enabled) {
+        if ($transport === null || ! $transport->enabled || $transport->status !== TransportStatus::Active) {
             return;
         }
 
-        for ($batch = 0; $batch < self::MAX_BATCHES; $batch++) {
+        $started = hrtime(true);
+        $budget = (int) config('sbblog.publishing.transport_time_budget_seconds') * 1_000_000_000;
+
+        do {
             $rows = DB::table('outbox_events')
                 ->where('blog_id', $transport->blog_id)
                 ->where('sequence', '>', $transport->last_dispatched_sequence)
@@ -73,22 +95,26 @@ class DispatchEvents implements ShouldBeUnique, ShouldQueue
                 'occurred_at' => now()->parse($row->occurred_at)->toIso8601String(),
                 'payload' => json_decode((string) $row->payload),
             ])->values()->all();
-
             $envelopes = array_values($envelopes);
 
+            $from = (int) $rows->first()->sequence;
+            $to = (int) $rows->last()->sequence;
+            $sent = hrtime(true);
+
             try {
-                self::driver($transport->driver)->send($transport, $envelopes);
+                $status = self::driver($transport->driver)->send($transport, $envelopes);
             } catch (Throwable $exception) {
-                $transport->forceFill(['last_error_at' => now(), 'last_error' => mb_substr($exception->getMessage(), 0, 1000)])->save();
+                $policy->failed($transport, $from, $to, $exception instanceof TransportFailed ? $exception->status : null, $exception, self::elapsedMs($sent));
 
                 return;
             }
 
-            $transport->forceFill([
-                'last_dispatched_sequence' => (int) $rows->last()->sequence,
-                'last_error' => null,
-                'last_error_at' => null,
-            ])->save();
-        }
+            $policy->succeeded($transport, $from, $to, $status, self::elapsedMs($sent));
+        } while (hrtime(true) - $started < $budget);
+    }
+
+    private static function elapsedMs(int|float $since): int
+    {
+        return (int) ((hrtime(true) - $since) / 1_000_000);
     }
 }

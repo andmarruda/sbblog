@@ -53,6 +53,14 @@ return [
     'publishing' => [
         'event_retention_days' => (int) env('SBBLOG_EVENT_RETENTION_DAYS', 30),
 
+        // ADR 0001: consecutive failed deliveries before a transport is suspended (each
+        // transport can override it), the backoff between them (doubles on every failure), and
+        // how long one run keeps starting new batches. The budget must stay well below the
+        // job timeout (120 s).
+        'transport_max_attempts' => (int) env('SBBLOG_TRANSPORT_MAX_ATTEMPTS', 2),
+        'transport_backoff_minutes' => (int) env('SBBLOG_TRANSPORT_BACKOFF_MINUTES', 1),
+        'transport_time_budget_seconds' => (int) env('SBBLOG_TRANSPORT_TIME_BUDGET_SECONDS', 60),
+
         // Webhooks to private or loopback addresses are refused (SSRF). Allow them only in
         // local development.
         'allow_private_webhooks' => (bool) env('SBBLOG_ALLOW_PRIVATE_WEBHOOKS', false),

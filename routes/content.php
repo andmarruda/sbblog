@@ -108,6 +108,7 @@ Route::prefix('publishing')->name('publishing.')->middleware('can:frontends.mana
     Route::post('transports', [PublishingController::class, 'storeTransport'])->name('transports.store');
     Route::patch('transports/{eventTransport:id}', [PublishingController::class, 'updateTransport'])->name('transports.update');
     Route::post('transports/{eventTransport:id}/test', [PublishingController::class, 'testTransport'])->middleware('throttle:10,1')->name('transports.test');
+    Route::post('transports/{eventTransport:id}/resume', [PublishingController::class, 'resumeTransport'])->middleware('throttle:10,1')->name('transports.resume');
     Route::delete('transports/{eventTransport:id}', [PublishingController::class, 'destroyTransport'])->name('transports.destroy');
 });
 

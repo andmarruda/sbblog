@@ -7,4 +7,5 @@ Schedule::command('articles:publish-scheduled')->everyMinute()->withoutOverlappi
 Schedule::command('snapshots:build')->dailyAt('03:00')->onOneServer();
 Schedule::command('events:prune')->dailyAt('04:00')->onOneServer();
 Schedule::command('events:dispatch')->everyMinute()->withoutOverlapping()->onOneServer();
+Schedule::command('events:probe')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command('model:prune', ['--model' => [TrustedDevice::class]])->dailyAt('04:30')->onOneServer();

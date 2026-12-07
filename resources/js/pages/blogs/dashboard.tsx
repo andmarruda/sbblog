@@ -40,6 +40,7 @@ type Props = {
     inReview: ArticleItem[];
     upcoming: ArticleItem[];
     laggingFrontends: { id: string; name: string; behind: number }[];
+    suspendedTransports: number;
     analyticsUrl: string | null;
 };
 
@@ -127,6 +128,7 @@ export default function BlogDashboard({
     inReview,
     upcoming,
     laggingFrontends,
+    suspendedTransports,
     analyticsUrl,
 }: Props) {
     const { t, formatDate, formatNumber } = useTranslation();
@@ -154,6 +156,19 @@ export default function BlogDashboard({
                     )
                 }
             />
+
+            {suspendedTransports > 0 && can('frontends.manage') && (
+                <Link
+                    href={publishing(args)}
+                    className="flex items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
+                >
+                    <TriangleAlert className="size-4" />
+                    {t(
+                        'Event delivery is suspended for :count transport(s). No event is lost: fix the destination and resume.',
+                        { count: formatNumber(suspendedTransports) },
+                    )}
+                </Link>
+            )}
 
             {laggingFrontends.length > 0 && can('frontends.manage') && (
                 <Link
