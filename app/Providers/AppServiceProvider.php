@@ -9,12 +9,17 @@ use App\Listeners\AuthEventSubscriber;
 use App\Models;
 use App\Publishing\Kafka\KafkaClient;
 use App\Publishing\Kafka\RdKafkaClient;
+use App\Security\Encryption\BlogKeyring;
+use App\Security\Encryption\KeyWrapper;
+use App\Security\Encryption\MasterKeyWrapper;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
+use Illuminate\Queue\Events\JobExceptionOccurred;
+use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -33,6 +38,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(PermissionResolver::class);
         $this->app->scoped(TwoFactorRequirement::class);
         $this->app->bind(KafkaClient::class, RdKafkaClient::class);
+        $this->app->singleton(KeyWrapper::class, MasterKeyWrapper::class);
+        $this->app->singleton(BlogKeyring::class);
     }
 
     /**
@@ -47,6 +54,23 @@ class AppServiceProvider extends ServiceProvider
 
         $this->configureAuthorization();
         $this->configureRateLimits();
+        $this->configureKeyWiping();
+    }
+
+    /**
+     * Unwrapped blog keys and the master key live only for one request or job (ADR 0005).
+     */
+    protected function configureKeyWiping(): void
+    {
+        $flush = function (): void {
+            if ($this->app->resolved(BlogKeyring::class)) {
+                $this->app->make(BlogKeyring::class)->flush();
+            }
+        };
+
+        $this->app->terminating($flush);
+        Event::listen(JobProcessed::class, $flush);
+        Event::listen(JobExceptionOccurred::class, $flush);
     }
 
     /**

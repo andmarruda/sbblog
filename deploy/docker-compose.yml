@@ -5,6 +5,11 @@ x-app: &app
   restart: unless-stopped
   init: true
   env_file: .env
+  # Master key for per-blog encryption (ADR 0005), read from a file instead of .env.
+  environment:
+    SBBLOG_MASTER_KEY_FILE: /run/secrets/sbblog_master_key
+  secrets:
+    - sbblog_master_key
   volumes:
     - sbblog-storage:/var/www/html/storage/app
   networks:
@@ -59,6 +64,12 @@ services:
 volumes:
   sbblog-storage:
   sbblog-redis:
+
+secrets:
+  # 32 random bytes in base64, owned by www-data (uid 33), mode 400. Keep an offline copy:
+  # losing it makes every blog secret unrecoverable. See docs/v2/deploy.md.
+  sbblog_master_key:
+    file: ./secrets/master.key
 
 networks:
   nginx_default:

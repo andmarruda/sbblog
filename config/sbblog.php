@@ -29,6 +29,29 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Per-blog encryption (ADR 0005)
+    |--------------------------------------------------------------------------
+    |
+    | Blog secrets are encrypted with a key per blog, wrapped by this master key (32 random bytes,
+    | base64). Prefer the *_FILE form in production: the file is read when needed and never ends up
+    | in the cached config. Losing it makes every blog secret unrecoverable.
+    |
+    | To rotate: set the new key as current with a higher version, move the old one to PREVIOUS,
+    | run `php artisan sbblog:keys:rewrap`, then remove PREVIOUS.
+    |
+    */
+
+    'encryption' => [
+        'master_key' => env('SBBLOG_MASTER_KEY'),
+        'master_key_file' => env('SBBLOG_MASTER_KEY_FILE'),
+        'master_key_version' => (int) env('SBBLOG_MASTER_KEY_VERSION', 1),
+        'previous_master_key' => env('SBBLOG_PREVIOUS_MASTER_KEY'),
+        'previous_master_key_file' => env('SBBLOG_PREVIOUS_MASTER_KEY_FILE'),
+        'previous_master_key_version' => (int) env('SBBLOG_PREVIOUS_MASTER_KEY_VERSION', 0),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Invitations
     |--------------------------------------------------------------------------
     */

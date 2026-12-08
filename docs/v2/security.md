@@ -56,6 +56,22 @@ reviewed on 2026-11-03, at the end of phase 10.
 - **Webhooks:** private and reserved addresses are refused (SSRF guard) unless `sbblog.publishing.allow_private_webhooks` is on.
 - **Raw scripts:** need a 2FA-flagged permission and the password, and are limited to the blog scope.
 - **Article bodies:** validated against `body.schema.json`. Links allow `http(s)`, `mailto`, relative or `#` only. HTML is rendered and escaped by the console.
+- **Per-blog encryption (ADR 0005):**
+  - Blog secrets (`event_transports.config`) are encrypted with XChaCha20-Poly1305 using a
+    256-bit key per blog.
+  - Each blog key is stored only wrapped by a master key, which is separate from `APP_KEY` and
+    kept outside the database.
+  - Every value is bound to its blog, table, column and row, so a value moved elsewhere fails
+    to decrypt.
+  - Unwrapped keys live only in the memory of one request or job.
+  - A leaked database dump, alone or with `APP_KEY`, reveals no blog secret.
+  - Permanently deleting a blog destroys its key.
+- **Post-quantum:**
+  - The encryption above is symmetric with 256-bit keys, which stays strong against quantum
+    attacks.
+  - Outbound TLS (curl and librdkafka on OpenSSL 3.5) negotiates the hybrid `X25519MLKEM768`
+    exchange when the other side supports it. This was checked against a test server that
+    accepts only that group, with another group as a negative control.
 
 ## Dependency audit
 
@@ -64,9 +80,9 @@ reviewed on 2026-11-03, at the end of phase 10.
 
 ## Left for later
 
-- Cloudflare and Kafka credentials (ADR 0002) are encrypted with `APP_KEY` in `event_transports.config`.
-  They are never sent back to the browser, and blank secrets keep the stored value.
-  Kafka brokers must resolve to public addresses (SSRF), and the R2 endpoint is derived from the
-  account ID, never typed by the user. Per-blog keys are proposed in ADR 0005.
+- Cloudflare, Kafka and webhook credentials (ADR 0002) are never sent back to the browser, and
+  blank secrets keep the stored value. Kafka brokers must resolve to public addresses (SSRF), and
+  the R2 endpoint is derived from the account ID, never typed by the user. They are encrypted with
+  the blog's own key (see "Per-blog encryption" above).
 - Passkey attestation is `none`, so authenticator models are not verified. That is enough for a CMS console. Revisit only if a customer requires certified authenticators.
 - Run an external penetration test before the public launch.

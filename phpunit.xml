@@ -33,6 +33,8 @@
         <env name="SESSION_DRIVER" value="array"/>
         <!-- Most tests act as users without 2FA; the 2FA tests turn enforcement on. -->
         <env name="SBBLOG_ENFORCE_TWO_FACTOR" value="false"/>
+        <!-- Test-only master key for per-blog encryption (ADR 0005). -->
+        <env name="SBBLOG_MASTER_KEY" value="dGVzdC1vbmx5LW1hc3Rlci1rZXktMzItYnl0ZXMhISE="/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>

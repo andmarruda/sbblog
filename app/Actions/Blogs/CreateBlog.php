@@ -7,6 +7,7 @@ use App\Models\Blog;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Publishing\DeliverySetup;
+use App\Security\Encryption\BlogKeyring;
 use App\Support\AuditLogger;
 use App\Support\Slug;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +17,7 @@ class CreateBlog
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly ConfigureDelivery $configureDelivery,
+        private readonly BlogKeyring $keyring,
     ) {}
 
     /**
@@ -34,6 +36,7 @@ class CreateBlog
             ]);
 
             $blog->languages()->attach($languageId);
+            $this->keyring->create($blog->id);
 
             $this->audit->record('blog.created', $blog, blog: $blog, actor: $creator);
 

@@ -9,7 +9,7 @@ rewritten after it is accepted: a later record supersedes it.
 | [0002](0002-per-blog-event-delivery.md) | Per-blog event delivery: Cloudflare Queues or Kafka | Accepted |
 | [0003](0003-redis-internal-queues.md) | Redis and Horizon for internal queues | Accepted |
 | [0004](0004-frontends-core-and-templates.md) | Frontends in any language: open contract, TypeScript + Sass core, starter templates | Accepted |
-| [0005](0005-per-blog-encryption-keys.md) | Per-blog encryption keys | Proposed |
+| [0005](0005-per-blog-encryption-keys.md) | Per-blog encryption keys | Accepted |
 
 ## Implementation order (once accepted)
 
@@ -19,8 +19,8 @@ rewritten after it is accepted: a later record supersedes it.
      instance admins, and switch the queue and cache.
    - Add `horizon:terminate` on deploy and the long-wait alerts.
    - Add a sweep that requeues media without variants.
-3. **ADR 0005:**
-   - Add the master key, `blog_keys`, `BlogKeyring` and the `BlogEncrypted` cast.
+3. **ADR 0005 (done):**
+   - Add the master key, `blog_keys`, `BlogKeyring` and the `BlogEncryptedArray` cast.
    - Generate a key in `CreateBlog`.
    - Migrate `event_transports.config` to the blog key, and add the rotate and rewrap commands.
 4. **ADR 0002 (done):**

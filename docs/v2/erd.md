@@ -389,6 +389,17 @@ erDiagram
   blogs ||--o{ event_transports : "fans out via"
   blogs ||--o{ frontends : "consumed by"
   blogs ||--o{ snapshots : "exports"
+  blogs ||--|{ blog_keys : "encrypts secrets with"
+
+  blog_keys {
+    bigint id PK
+    uuid blog_id FK "deleted with the blog row (crypto-shredding)"
+    int version "UK per blog; highest non-retired is active"
+    text wrapped_key "XChaCha20-Poly1305 under the master key"
+    int kek_version "master key version that wrapped it"
+    timestamptz created_at
+    timestamptz retired_at
+  }
 
   outbox_events {
     bigint id PK "identity"
@@ -405,7 +416,7 @@ erDiagram
     uuid id PK
     uuid blog_id FK
     string driver "webhook | cloudflare | kafka"
-    text config "encrypted"
+    text config "encrypted with the blog key"
     boolean enabled
     bigint last_dispatched_sequence
     timestamptz last_error_at

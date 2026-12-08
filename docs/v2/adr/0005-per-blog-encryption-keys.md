@@ -1,6 +1,6 @@
 # ADR 0005: Per-blog encryption keys
 
-- **Status:** Proposed
+- **Status:** Accepted (implemented, with the post-quantum rule below)
 - **Date:** 2026-12-07
 
 ## Context
@@ -35,6 +35,39 @@
   A value moved to another blog, row or column fails to decrypt instead of being accepted.
 - **Stored format:** `sbk1:{key_version}:{base64(nonce‖ciphertext)}`. The prefix makes old
   `APP_KEY` values recognisable during the migration.
+
+### Post-quantum: use it wherever it applies
+
+Rule: **where a post-quantum algorithm is available for a step, that step uses it.** Checked
+against this design (PHP 8.4, OpenSSL 3.5, libsodium 1.0.18 in our images):
+
+- **Data and key wrapping are symmetric, and already quantum-safe.**
+  - The DEK and KEK are 256-bit keys used with XChaCha20-Poly1305.
+  - The best known quantum attack on symmetric ciphers (Grover) only halves the effective
+    strength, to about 128 bits, which is still out of reach. This is why NIST's post-quantum
+    guidance keeps AES-256 and ChaCha20.
+  - Post-quantum algorithms (ML-KEM, ML-DSA) replace public-key steps (RSA, elliptic curves),
+    and this design has none. So nothing changes here, except one rule: **keys stay at 256
+    bits, never 128.**
+- **Every public-key step must be post-quantum, in hybrid mode.** That applies to anything
+  added later: a KMS that wraps keys with a public key, or sending a DEK to a frontend or
+  another service.
+  - Key exchange uses **ML-KEM-768 combined with X25519** (`X25519MLKEM768`), never ML-KEM
+    alone. If either algorithm is broken, the other still protects the key.
+  - Signatures, if ever needed, use ML-DSA, also in hybrid mode.
+  - PHP doesn't expose ML-KEM yet: libsodium 1.0.18 lacks it, and the openssl extension has no
+    KEM functions. Such a step therefore waits for a supported library. We don't write our own
+    implementation.
+- **Connections that carry secrets negotiate post-quantum key exchange.** OpenSSL 3.5 (in our
+  images, used by curl) offers `X25519MLKEM768` by default in TLS 1.3. That covers R2,
+  Cloudflare and webhook calls, which carry credentials and payloads, so traffic recorded today
+  can't be decrypted later by a quantum computer. The implementation checks which group
+  librdkafka actually negotiates with the brokers, and pins it if needed.
+- **Crypto agility:**
+  - The stored format's `sbk1` prefix names the algorithm.
+  - `blog_keys.kek_version` lets the KEK move to a post-quantum or KMS-backed wrapping
+    without touching the data.
+  - A later algorithm becomes `sbk2`, migrated by the same rotation commands.
 
 ### In code
 
@@ -94,3 +127,62 @@
 - **A KMS from day one:** the right end state for a hosted multi-tenant offering, but it adds an
   external dependency and per-call latency to every worker. The keyring interface makes it a
   drop-in later.
+
+## Implementation notes
+
+- **Code:**
+  - `App\Security\Encryption`:
+    - `MasterKeyWrapper`, the `KeyWrapper` implementation (a KMS would be another one).
+    - `BlogKeyring`, `BlogCipher` and `BlogSecrets`, which lists the encrypted columns and runs
+      migration and rotation.
+    - The `EncryptsBlogSecrets` trait with the `HasBlogSecrets` interface.
+  - The cast is `App\Casts\BlogEncryptedArray`, used on `event_transports.config`.
+- **Encrypting on save:** a new row has no id, and often no `blog_id`, when its attributes are
+  filled (relation `create()` sets the foreign key last).
+  - So the cast keeps the new value in memory and the trait encrypts it in `save()`. Its
+    `saveQuietly()` goes through there too.
+  - Rotation and migration write the column directly, because an unchanged value isn't dirty
+    and `save()` would skip it.
+- **Keys in memory:**
+  - The active version is read from the database on every encryption, so a rotation is seen at
+    once. Unwrapped keys are cached by version.
+  - Keys are wiped with `sodium_memzero` at the end of each request (`terminating`) and job
+    (`JobProcessed` and `JobExceptionOccurred`). The master key is wiped with them.
+  - In PHP the wipe is best effort: a string another variable still points to is released, not
+    overwritten.
+- **Master key:**
+  - `SBBLOG_MASTER_KEY` or `SBBLOG_MASTER_KEY_FILE`, in base64, and it must decode to exactly 32
+    bytes.
+  - The file form is read only when needed, so the key never lands in the cached config.
+  - In production it is a Docker secret (`deploy/docker-compose.yml`).
+  - Master key rotation uses `SBBLOG_PREVIOUS_MASTER_KEY[_FILE]` with its version, then
+    `sbblog:keys:rewrap`.
+- **Commands:**
+  - `sbblog:keys:migrate` creates the missing blog keys and moves `APP_KEY` values. It is
+    idempotent and fails while values are left.
+  - `sbblog:keys:rotate {id | workspace/blog} [--destroy-retired]`.
+  - `sbblog:keys:rewrap`.
+- **Destroying keys:**
+  - `--destroy-retired` deletes only retired versions that no stored value uses. A version still
+    in use is kept and reported.
+  - Blogs are soft-deleted and can be restored, so their keys stay. A key is destroyed when the
+    blog row is permanently deleted (foreign key cascade).
+  - There is no permanent-purge command yet.
+- **Legacy values:** the cast still reads `APP_KEY` values until `sbblog:keys:migrate` reports
+  0. That read path is removed in a later release.
+- **Post-quantum, checked:**
+  - Local and production images both have OpenSSL 3.5 (3.5.10 and 3.5.7). curl, which Laravel's
+    HTTP client uses, and librdkafka are both linked against it.
+  - Both clients completed a TLS handshake with a server that accepts only `X25519MLKEM768`. Both
+    failed against a server that accepts only `ffdhe8192` (the control).
+  - So no pinning was needed: the hybrid group is OpenSSL 3.5's default.
+  - Blog keys and the master key are 256-bit, and wrapping is symmetric.
+- **Tests:** `tests/Feature/Security/BlogEncryptionTest.php` covers:
+  - round trip, and APP_KEY can't read the stored value;
+  - `saveQuietly`;
+  - values moved to another row or blog;
+  - key creation with the blog;
+  - migration, rotation and destroying retired versions;
+  - master key rewrap and a wrapped key moved to another blog;
+  - missing, invalid and file-based master keys;
+  - crypto-shredding and the wipe after each job.

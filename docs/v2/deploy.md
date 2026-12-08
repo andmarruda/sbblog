@@ -33,11 +33,37 @@ nginx vhost and certificate. Then:
    - `IMAGE_TAG=`.
 
    The session cookie is `Secure` automatically in production.
-2. **nginx vhost:**
+
+   Do **not** put the per-blog master key in `.env`; see step 2.
+2. **Master key** (ADR 0005). It encrypts every blog's own key and is separate from `APP_KEY`:
+   ```
+   mkdir -m 700 secrets
+   openssl rand -base64 32 > secrets/master.key
+   sudo chown 33:33 secrets/master.key && sudo chmod 400 secrets/master.key
+   ```
+   - The compose file mounts it as a Docker secret and sets `SBBLOG_MASTER_KEY_FILE`. It is
+     never in the image, the repository, `.env` or the database backups.
+   - **Keep an offline copy** (password manager or printed and locked away). Without it, every
+     blog secret (Cloudflare, Kafka and webhook credentials) is lost for good. The database
+     backups alone can't bring them back, by design.
+   - After the first deploy with ADR 0005, run `php artisan sbblog:keys:migrate` once in
+     `sbblog-app`. It gives every blog its key and moves the old `APP_KEY`-encrypted values.
+     Run it until it reports 0 values left on `APP_KEY`.
+   - **Rotating a blog's key** (for example if you suspect a leak):
+     `php artisan sbblog:keys:rotate <workspace-slug>/<blog-slug> --destroy-retired`.
+   - **Rotating the master key:**
+     1. Mount the new key as the current one, with `SBBLOG_MASTER_KEY_VERSION` one higher.
+     2. Mount the old one as `SBBLOG_PREVIOUS_MASTER_KEY_FILE`, with
+        `SBBLOG_PREVIOUS_MASTER_KEY_VERSION`.
+     3. Run `php artisan sbblog:keys:rewrap`.
+     4. Remove the previous key.
+   - Deleting a blog only hides it (it can be restored), so its key stays. The key is destroyed
+     with the blog row, which makes the blog's secrets unreadable in old backups too.
+3. **nginx vhost:**
    - Proxy to `http://sbblog-app:8080` and send `X-Forwarded-Proto`, `X-Forwarded-For` and `Host`. The app trusts the proxy because the container port is never published.
    - Set `client_max_body_size 20m` for uploads.
    - Set `proxy_buffer_size 16k` and `proxy_buffers 8 16k`. Console responses carry about 3.5 KB of headers (CSP, cookies and preload links), close to nginx's 4 KB default.
-3. **Compose:** copy `deploy/docker-compose.yml`, then run `docker compose up -d` once with a
+4. **Compose:** copy `deploy/docker-compose.yml`, then run `docker compose up -d` once with a
    first tag. It starts the app, Horizon (`sbblog-queue`), the scheduler and `sbblog-redis`.
    - Redis keeps only jobs in flight and Horizon's metrics, so it needs no backup. Jobs lost with
      it come back through the scheduler.
@@ -45,9 +71,9 @@ nginx vhost and certificate. Then:
      finishes the running jobs (timeout 150 s) before the new image starts.
    - Keep `stop_signal: SIGTERM`: the base image's SIGQUIT would kill Horizon mid-job.
    - The queue panel is at `/admin/horizon`, for instance administrators only.
-4. **`deploy.sh`:** copy it from `deploy/`, then run `chown deploy:deploy`, `chmod 750` and `bash -n deploy.sh`.
-5. **CI key:** create it with a forced command in `authorized_keys`. Store the GitHub secrets `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` and `VPS_KNOWN_HOSTS`, after checking the host fingerprint. Then set the variables `DEPLOY_URL=https://<domain>` and `DEPLOY_ENABLED=true`.
-6. **GHCR:** if the package is private, log in to `ghcr.io` on the VPS as `deploy`, with a `read:packages` token.
+5. **`deploy.sh`:** copy it from `deploy/`, then run `chown deploy:deploy`, `chmod 750` and `bash -n deploy.sh`.
+6. **CI key:** create it with a forced command in `authorized_keys`. Store the GitHub secrets `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` and `VPS_KNOWN_HOSTS`, after checking the host fingerprint. Then set the variables `DEPLOY_URL=https://<domain>` and `DEPLOY_ENABLED=true`.
+7. **GHCR:** if the package is private, log in to `ghcr.io` on the VPS as `deploy`, with a `read:packages` token.
 
 Migrations must stay backward compatible (expand, then contract), because a rollback only
 restores the previous image.

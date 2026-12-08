@@ -2,8 +2,11 @@
 
 namespace App\Models;
 
+use App\Casts\BlogEncryptedArray;
 use App\Enums\TransportDriver;
 use App\Enums\TransportStatus;
+use App\Security\Encryption\EncryptsBlogSecrets;
+use App\Security\Encryption\HasBlogSecrets;
 use Carbon\CarbonImmutable;
 use Database\Factories\EventTransportFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -38,10 +41,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'consumer_position', 'consumer_lag', 'consumer_progress_at', 'consumer_checked_at',
 ])]
 #[Hidden(['config'])]
-class EventTransport extends Model
+class EventTransport extends Model implements HasBlogSecrets
 {
     /** @use HasFactory<EventTransportFactory> */
-    use HasFactory, HasUuids;
+    use EncryptsBlogSecrets, HasFactory, HasUuids;
 
     /**
      * Get the attributes that should be cast.
@@ -52,7 +55,7 @@ class EventTransport extends Model
     {
         return [
             'driver' => TransportDriver::class,
-            'config' => 'encrypted:array',
+            'config' => BlogEncryptedArray::class,
             'enabled' => 'boolean',
             'status' => TransportStatus::class,
             'max_attempts' => 'integer',

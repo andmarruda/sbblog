@@ -158,8 +158,8 @@ console ──PutObject──▶ R2 bucket ──object-create──▶ Cloudfla
 ## Implementation notes
 
 - **Credentials:**
-  - Encrypted with the `encrypted:array` cast (`APP_KEY`) until ADR 0005 is decided. Moving them
-    to per-blog keys is that ADR's migration step.
+  - Encrypted with the blog's own key (ADR 0005, `BlogEncryptedArray`). Values written with
+    `APP_KEY` before that are moved by `sbblog:keys:migrate`.
   - Secrets are never sent to the browser, and leaving one blank keeps the stored value.
 - **Changing the destination:**
   - The same destination keeps its position. That is the same R2 account and bucket, or the same
