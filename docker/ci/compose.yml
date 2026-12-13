@@ -1,0 +1,133 @@
+# Real-world integration suite: the console against real PostgreSQL, Redis, Kafka, an
+# S3-compatible bucket standing in for R2 (MinIO) and a webhook receiver.
+#
+#   docker compose -f docker/ci/compose.yml up --build --abort-on-container-exit --exit-code-from tests tests
+#
+# See docs/v2/integration-tests.md. CI runs it in .github/workflows/integration.yml.
+name: sbblog-it
+
+services:
+  tests:
+    build:
+      context: ../..
+      dockerfile: docker/ci/test.Dockerfile
+    image: sbblog-it-runner
+    command: ["vendor/bin/pest", "--configuration=phpunit.integration.xml", "--colors=always"]
+    environment:
+      SBBLOG_INTEGRATION: "1"
+      # The services live on the compose network, which is private address space.
+      SBBLOG_ALLOW_PRIVATE_WEBHOOKS: "true"
+      SBBLOG_R2_ENDPOINT: http://minio:9000
+      DB_HOST: pgsql
+      DB_PORT: 5432
+      DB_USERNAME: sbblog
+      DB_PASSWORD: secret
+      REDIS_CLIENT: phpredis
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      IT_KAFKA_PLAINTEXT: kafka:9092
+      IT_KAFKA_SASL: kafka:9094
+      IT_KAFKA_SASL_USER: blog
+      IT_KAFKA_SASL_PASSWORD: blog-secret
+      IT_R2_ENDPOINT: http://minio:9000
+      IT_R2_ACCESS_KEY: sbblog-it
+      IT_R2_SECRET_KEY: sbblog-it-secret
+      IT_R2_BUCKET: blog-events
+      IT_WEBHOOK_URL: http://webhook-sink:8080
+    depends_on:
+      pgsql: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      kafka-init: { condition: service_completed_successfully }
+      minio-init: { condition: service_completed_successfully }
+      webhook-sink: { condition: service_healthy }
+
+  pgsql:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: sbblog_integration
+      POSTGRES_USER: sbblog
+      POSTGRES_PASSWORD: secret
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "sbblog", "-d", "sbblog_integration"]
+      interval: 2s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 30
+
+  # Single-node KRaft broker. 9092: PLAINTEXT. 9094: SASL_PLAINTEXT with PLAIN (user blog),
+  # to exercise the authenticated path the console uses against real providers.
+  kafka:
+    image: apache/kafka:3.9.1
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,SASL://:9094
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,SASL://kafka:9094
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,SASL:SASL_PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_SASL_ENABLED_MECHANISMS: PLAIN
+      KAFKA_LISTENER_NAME_SASL_PLAIN_SASL_JAAS_CONFIG: >-
+        org.apache.kafka.common.security.plain.PlainLoginModule required user_blog="blog-secret";
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      interval: 3s
+      retries: 40
+
+  kafka-init:
+    image: apache/kafka:3.9.1
+    depends_on:
+      kafka: { condition: service_healthy }
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        set -e
+        for topic in sbblog.it.events sbblog.it.sasl sbblog.it.order; do
+          /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic "$$topic" --partitions 3 --replication-factor 1
+        done
+
+  # Stands in for R2: same S3 API the console uses (aws-sdk-php, path-style).
+  minio:
+    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
+    command: ["server", "/data"]
+    environment:
+      MINIO_ROOT_USER: sbblog-it
+      MINIO_ROOT_PASSWORD: sbblog-it-secret
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 2s
+      retries: 30
+
+  minio-init:
+    image: minio/mc:RELEASE.2025-04-16T18-13-26Z
+    depends_on:
+      minio: { condition: service_healthy }
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        mc alias set it http://minio:9000 sbblog-it sbblog-it-secret
+        mc mb --ignore-existing it/blog-events
+
+  webhook-sink:
+    # Same image as the runner (the second build is a cache hit).
+    build:
+      context: ../..
+      dockerfile: docker/ci/test.Dockerfile
+    image: sbblog-it-runner
+    command: ["php", "-S", "0.0.0.0:8080", "docker/ci/webhook-sink.php"]
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8080/health') ? 0 : 1);"]
+      interval: 2s
+      retries: 30

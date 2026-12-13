@@ -1,0 +1,69 @@
+# Production-image smoke test: the real Dockerfile, with app, Horizon and the scheduler wired
+# like deploy/docker-compose.yml (master key as a Docker secret, Redis, PostgreSQL).
+# Driven by docker/ci/smoke.sh; see docs/v2/integration-tests.md.
+name: sbblog-smoke
+
+x-app: &app
+  image: ${SMOKE_IMAGE:-sbblog:smoke}
+  init: true
+  env_file: ${SMOKE_ENV_FILE}
+  environment:
+    SBBLOG_MASTER_KEY_FILE: /run/secrets/sbblog_master_key
+  secrets:
+    - sbblog_master_key
+  volumes:
+    - ./smoke-seed.php:/smoke/seed.php:ro
+  depends_on:
+    pgsql: { condition: service_healthy }
+    redis: { condition: service_healthy }
+
+services:
+  app:
+    <<: *app
+    ports:
+      - "127.0.0.1:18080:8080"
+
+  queue:
+    <<: *app
+    command: ["php", "artisan", "horizon"]
+    stop_grace_period: 165s
+    stop_signal: SIGTERM
+    healthcheck:
+      disable: true
+
+  scheduler:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+    healthcheck:
+      disable: true
+
+  pgsql:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: sbblog
+      POSTGRES_USER: sbblog
+      POSTGRES_PASSWORD: secret
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "sbblog", "-d", "sbblog"]
+      interval: 2s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 30
+
+  webhook-sink:
+    image: php:8.4-cli-alpine
+    command: ["php", "-S", "0.0.0.0:8080", "/sink/webhook-sink.php"]
+    volumes:
+      - ./webhook-sink.php:/sink/webhook-sink.php:ro
+    ports:
+      - "127.0.0.1:18081:8080"
+
+secrets:
+  sbblog_master_key:
+    file: ${SMOKE_MASTER_KEY_FILE}

@@ -22,8 +22,12 @@ jobs:
   test:
     uses: ./.github/workflows/tests.yml
 
+  # Real services (Kafka, R2 via MinIO, Redis, webhooks) and the production image smoke test.
+  integration:
+    uses: ./.github/workflows/integration.yml
+
   build:
-    needs: test
+    needs: [test, integration]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
