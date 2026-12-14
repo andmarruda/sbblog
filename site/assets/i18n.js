@@ -31,7 +31,8 @@
 
         nodes().forEach(function (node) {
             var key = node.getAttribute('data-i18n');
-            var text = lang === 'pt' && pt[key] !== undefined ? pt[key] : english[key];
+            var text =
+                lang === 'pt' && pt[key] !== undefined ? pt[key] : english[key];
 
             if (node.hasAttribute('data-i18n-attr')) {
                 node.setAttribute(node.getAttribute('data-i18n-attr'), text);
@@ -45,7 +46,10 @@
         document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en';
 
         document.querySelectorAll('[data-lang]').forEach(function (button) {
-            button.setAttribute('aria-pressed', String(button.getAttribute('data-lang') === lang));
+            button.setAttribute(
+                'aria-pressed',
+                String(button.getAttribute('data-lang') === lang),
+            );
         });
     }
 
@@ -54,7 +58,9 @@
             var key = node.getAttribute('data-i18n');
 
             if (node.hasAttribute('data-i18n-attr')) {
-                english[key] = node.getAttribute(node.getAttribute('data-i18n-attr'));
+                english[key] = node.getAttribute(
+                    node.getAttribute('data-i18n-attr'),
+                );
             } else if (node.hasAttribute('data-i18n-html')) {
                 english[key] = node.innerHTML;
             } else {
@@ -62,7 +68,11 @@
             }
         });
 
-        var lang = stored() || ((navigator.language || '').toLowerCase().indexOf('pt') === 0 ? 'pt' : 'en');
+        var lang =
+            stored() ||
+            ((navigator.language || '').toLowerCase().indexOf('pt') === 0
+                ? 'pt'
+                : 'en');
 
         document.querySelectorAll('[data-lang]').forEach(function (button) {
             button.addEventListener('click', function () {

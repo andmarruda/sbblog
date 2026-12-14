@@ -60,11 +60,7 @@ body {
     background: var(--bg);
     color: var(--fg);
     font-family:
-        'Instrument Sans',
-        ui-sans-serif,
-        system-ui,
-        -apple-system,
-        'Segoe UI',
+        'Instrument Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
         sans-serif;
     font-size: 16px;
     line-height: 1.6;
@@ -131,7 +127,11 @@ p {
         linear-gradient(to bottom, rgb(255 255 255 / 0.06) 1px, transparent 1px);
     background-size: 48px 48px;
     mask-image: radial-gradient(ellipse at 30% 20%, #000 20%, transparent 75%);
-    -webkit-mask-image: radial-gradient(ellipse at 30% 20%, #000 20%, transparent 75%);
+    -webkit-mask-image: radial-gradient(
+        ellipse at 30% 20%,
+        #000 20%,
+        transparent 75%
+    );
 }
 
 .band .glow {
@@ -357,7 +357,12 @@ p {
     font-size: clamp(36px, 6.4vw, 64px);
     font-weight: 600;
     line-height: 1.07;
-    background: linear-gradient(135deg, #fff 0%, #fff 55%, rgb(199 210 254 / 0.75) 100%);
+    background: linear-gradient(
+        135deg,
+        #fff 0%,
+        #fff 55%,
+        rgb(199 210 254 / 0.75) 100%
+    );
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -765,7 +770,11 @@ p {
     width: 448px;
     height: 448px;
     transform: rotate(45deg);
-    background: linear-gradient(135deg, var(--sysborg-red), var(--sysborg-red-dark));
+    background: linear-gradient(
+        135deg,
+        var(--sysborg-red),
+        var(--sysborg-red-dark)
+    );
     opacity: 0.9;
 }
 
