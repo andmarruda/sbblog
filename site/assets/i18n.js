@@ -9,7 +9,7 @@
     function stored() {
         try {
             return localStorage.getItem(STORAGE_KEY);
-        } catch (e) {
+        } catch {
             return null;
         }
     }
@@ -17,7 +17,7 @@
     function remember(lang) {
         try {
             localStorage.setItem(STORAGE_KEY, lang);
-        } catch (e) {
+        } catch {
             /* private mode: the choice just isn't remembered */
         }
     }
