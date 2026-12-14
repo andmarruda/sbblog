@@ -52,8 +52,11 @@ class WebhookDeliveryTest extends IntegrationTestCase
         $this->publish($blog, 2);
         $this->sinkAnswers(500);
 
+        // Past the backoff between attempts (ADR 0001), like the scheduler minutes later.
         DispatchEvents::dispatchSync($transport);
-        DispatchEvents::dispatchSync($transport);
+        $this->assertSame(500, $transport->deliveries()->latest('id')->value('http_status'));
+        $this->travel(10)->minutes();
+        DispatchEvents::dispatchSync($transport->refresh());
 
         $transport->refresh();
         $this->assertSame(TransportStatus::Suspended, $transport->status);

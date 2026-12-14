@@ -25,7 +25,7 @@ if ($path === '/hook') {
         }
 
         $entry = ['headers' => $headers, 'body' => file_get_contents('php://input'), 'at' => microtime(true)];
-        file_put_contents(sprintf('%s/%.6f-%s.json', $dir, microtime(true), bin2hex(random_bytes(4))), json_encode($entry));
+        file_put_contents(sprintf('%s/%.6f-%s.json', $dir, microtime(true), bin2hex(random_bytes(4))), json_encode($entry, JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_SLASHES));
     }
 
     http_response_code(is_file($statusFile) ? (int) file_get_contents($statusFile) : 200);

@@ -20,4 +20,5 @@ COPY composer.json composer.lock ./
 RUN composer install --no-interaction --no-progress --prefer-dist --no-scripts --no-autoloader
 
 COPY . .
-RUN composer dump-autoload --no-scripts && php artisan package:discover --ansi
+# Settings come from the environment and phpunit.integration.xml; an empty .env avoids dotenv warnings.
+RUN touch .env && composer dump-autoload --no-scripts && php artisan package:discover --ansi

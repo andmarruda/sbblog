@@ -244,7 +244,11 @@ abstract class IntegrationTestCase extends TestCase
     protected function r2Object(string $key): ?string
     {
         try {
-            return (string) $this->s3()->getObject(['Bucket' => self::env('IT_R2_BUCKET'), 'Key' => $key])['Body'];
+            // Raw bytes, as a Worker reads them: Guzzle would otherwise gunzip
+            // Content-Encoding: gzip objects (the snapshots) on the way in.
+            return (string) $this->s3()->getObject([
+                'Bucket' => self::env('IT_R2_BUCKET'), 'Key' => $key, '@http' => ['decode_content' => false],
+            ])['Body'];
         } catch (S3Exception $exception) {
             if ($exception->getStatusCode() === 404) {
                 return null;
@@ -287,6 +291,13 @@ abstract class IntegrationTestCase extends TestCase
      */
     protected function sinkRequests(): array
     {
-        return Http::get($this->sinkUrl('/_requests'))->throw()->json();
+        $response = Http::get($this->sinkUrl('/_requests'))->throw();
+        $requests = $response->json();
+
+        if (! is_array($requests)) {
+            $this->fail('The webhook receiver answered something other than JSON: '.mb_substr($response->body(), 0, 2000));
+        }
+
+        return $requests;
     }
 }
