@@ -22,7 +22,7 @@ jobs:
   test:
     uses: ./.github/workflows/tests.yml
 
-  # Real services (Kafka, R2 via MinIO, Redis, webhooks) and the production image smoke test.
+  # Real services (Kafka, R2 via SeaweedFS, Redis, webhooks) and the production image smoke test.
   integration:
     uses: ./.github/workflows/integration.yml
 

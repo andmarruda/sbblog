@@ -9,7 +9,7 @@ use ReflectionProperty;
 use Tests\TestCase;
 
 /**
- * The integration suite points R2 calls at MinIO through SBBLOG_R2_ENDPOINT. That switch must
+ * The integration suite points R2 calls at an S3-compatible server through SBBLOG_R2_ENDPOINT. That switch must
  * never work in production, where the endpoint always comes from the account ID.
  */
 class R2ConnectorTest extends TestCase
@@ -36,14 +36,14 @@ class R2ConnectorTest extends TestCase
 
     public function test_the_test_endpoint_is_used_outside_production(): void
     {
-        config(['sbblog.publishing.r2_endpoint' => 'http://minio:9000']);
+        config(['sbblog.publishing.r2_endpoint' => 'http://s3:8333']);
 
-        $this->assertSame('http://minio:9000', $this->endpoint());
+        $this->assertSame('http://s3:8333', $this->endpoint());
     }
 
     public function test_the_test_endpoint_is_ignored_in_production(): void
     {
-        config(['sbblog.publishing.r2_endpoint' => 'http://minio:9000']);
+        config(['sbblog.publishing.r2_endpoint' => 'http://s3:8333']);
         $this->app['env'] = 'production';
 
         $this->assertSame('https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com', $this->endpoint());

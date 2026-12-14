@@ -15,7 +15,7 @@ The console, with no fakes, against the services in `docker/ci/compose.yml`:
 | `postgres:17-alpine` | The production database |
 | `redis:7-alpine` | Queues and Horizon (ADR 0003) |
 | `apache/kafka:3.9.1` (KRaft, one node) | A Kafka provider. Port 9092 is `PLAINTEXT`; port 9094 is `SASL_PLAINTEXT` with `PLAIN`. Topics are not auto-created, as on managed providers. |
-| `quay.io/minio/minio` | Cloudflare R2: the same S3 API and the same `aws-sdk-php` client |
+| `chrislusf/seaweedfs` | Cloudflare R2: the same S3 API and the same `aws-sdk-php` client |
 | `webhook-sink` (`docker/ci/webhook-sink.php`) | A webhook receiver that records requests and can be told to fail |
 
 Tests live in `tests/Integration` and run with `phpunit.integration.xml`. They skip themselves
@@ -38,7 +38,7 @@ docker/ci/integration.sh --filter=Kafka
 ### The R2 test endpoint
 
 `R2Connector` builds the endpoint from the account ID, so users can't point the console at other
-hosts. For the suite, `SBBLOG_R2_ENDPOINT` replaces it with MinIO's address. That variable is
+hosts. For the suite, `SBBLOG_R2_ENDPOINT` replaces it with the SeaweedFS address. That variable is
 **ignored when `APP_ENV=production`** (`tests/Unit/Publishing/R2ConnectorTest.php`).
 
 ## 2. Production image smoke test: `docker/ci/smoke.sh`

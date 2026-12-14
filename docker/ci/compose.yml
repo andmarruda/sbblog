@@ -1,5 +1,5 @@
 # Real-world integration suite: the console against real PostgreSQL, Redis, Kafka, an
-# S3-compatible bucket standing in for R2 (MinIO) and a webhook receiver.
+# S3-compatible bucket standing in for R2 (SeaweedFS) and a webhook receiver.
 #
 #   docker compose -f docker/ci/compose.yml up --build --abort-on-container-exit --exit-code-from tests tests
 #
@@ -17,7 +17,7 @@ services:
       SBBLOG_INTEGRATION: "1"
       # The services live on the compose network, which is private address space.
       SBBLOG_ALLOW_PRIVATE_WEBHOOKS: "true"
-      SBBLOG_R2_ENDPOINT: http://minio:9000
+      SBBLOG_R2_ENDPOINT: http://s3:8333
       DB_HOST: pgsql
       DB_PORT: 5432
       DB_USERNAME: sbblog
@@ -29,7 +29,7 @@ services:
       IT_KAFKA_SASL: kafka:9094
       IT_KAFKA_SASL_USER: blog
       IT_KAFKA_SASL_PASSWORD: blog-secret
-      IT_R2_ENDPOINT: http://minio:9000
+      IT_R2_ENDPOINT: http://s3:8333
       IT_R2_ACCESS_KEY: sbblog-it
       IT_R2_SECRET_KEY: sbblog-it-secret
       IT_R2_BUCKET: blog-events
@@ -38,7 +38,7 @@ services:
       pgsql: { condition: service_healthy }
       redis: { condition: service_healthy }
       kafka-init: { condition: service_completed_successfully }
-      minio-init: { condition: service_completed_successfully }
+      s3: { condition: service_healthy }
       webhook-sink: { condition: service_healthy }
 
   pgsql:
@@ -97,28 +97,17 @@ services:
           /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic "$$topic" --partitions 3 --replication-factor 1
         done
 
-  # Stands in for R2: same S3 API the console uses (aws-sdk-php, path-style).
-  minio:
-    image: quay.io/minio/minio:RELEASE.2025-04-22T22-12-26Z
-    command: ["server", "/data"]
-    environment:
-      MINIO_ROOT_USER: sbblog-it
-      MINIO_ROOT_PASSWORD: sbblog-it-secret
+  # Stands in for R2: an S3 API with real signature checks, used through the same aws-sdk-php
+  # client. (MinIO no longer publishes images.) The suite creates the bucket.
+  s3:
+    image: chrislusf/seaweedfs:latest
+    command: ["server", "-dir=/data", "-ip.bind=0.0.0.0", "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json"]
+    volumes:
+      - ./seaweedfs-s3.json:/etc/seaweedfs/s3.json:ro
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9333/cluster/status"]
       interval: 2s
       retries: 30
-
-  minio-init:
-    image: quay.io/minio/mc:RELEASE.2025-04-16T18-13-26Z
-    depends_on:
-      minio: { condition: service_healthy }
-    entrypoint: ["/bin/sh", "-c"]
-    command:
-      - |
-        set -e
-        mc alias set it http://minio:9000 sbblog-it sbblog-it-secret
-        mc mb --ignore-existing it/blog-events
 
   webhook-sink:
     # Same image as the runner (the second build is a cache hit).

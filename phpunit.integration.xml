@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-    Real-world integration suite: talks to the PostgreSQL, Redis, Kafka, MinIO (R2) and webhook
+    Real-world integration suite: talks to the PostgreSQL, Redis, Kafka, SeaweedFS (R2) and webhook
     containers of docker/ci/compose.yml. It does not run with the normal suite (phpunit.xml).
     See docs/v2/integration-tests.md.
 -->

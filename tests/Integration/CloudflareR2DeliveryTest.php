@@ -8,7 +8,7 @@ use App\Jobs\DispatchEvents;
 use App\Publishing\Transports\CloudflareTransport;
 
 /**
- * ADR 0002 Cloudflare delivery against a real S3 API (MinIO standing in for R2). Covers the
+ * ADR 0002 Cloudflare delivery against a real S3 API (SeaweedFS standing in for R2). Covers the
  * bucket layout a Worker reads: immutable events, head, snapshots and applied.json.
  *
  * Not covered here: the R2 → Queue notification and the Worker itself, which only exist inside

@@ -17,6 +17,7 @@ use Illuminate\Testing\TestResponse;
 use RdKafka\Conf;
 use RdKafka\KafkaConsumer;
 use RuntimeException;
+use Throwable;
 use Tests\Concerns\BuildsTenants;
 use Tests\TestCase;
 
@@ -29,6 +30,8 @@ abstract class IntegrationTestCase extends TestCase
 {
     use BuildsTenants, RefreshDatabase;
 
+    private static bool $bucketReady = false;
+
     protected function setUp(): void
     {
         if (getenv('SBBLOG_INTEGRATION') !== '1') {
@@ -38,6 +41,39 @@ abstract class IntegrationTestCase extends TestCase
         parent::setUp();
 
         $this->seedReferenceData();
+        $this->ensureBucket();
+    }
+
+    /**
+     * The S3 server starts empty; create the bucket once per run. Its S3 gateway can come up a
+     * moment after the healthcheck passes, so retry for a while.
+     */
+    private function ensureBucket(): void
+    {
+        if (self::$bucketReady) {
+            return;
+        }
+
+        $bucket = self::env('IT_R2_BUCKET');
+        $deadline = microtime(true) + 60;
+
+        while (true) {
+            try {
+                if (! $this->s3()->doesBucketExistV2($bucket)) {
+                    $this->s3()->createBucket(['Bucket' => $bucket]);
+                }
+
+                self::$bucketReady = true;
+
+                return;
+            } catch (Throwable $exception) {
+                if (microtime(true) > $deadline) {
+                    throw $exception;
+                }
+
+                usleep(500_000);
+            }
+        }
     }
 
     protected static function env(string $name): string
@@ -179,7 +215,7 @@ abstract class IntegrationTestCase extends TestCase
         return $found;
     }
 
-    // --- R2 (MinIO) ------------------------------------------------------------------------
+    // --- R2 (SeaweedFS) ------------------------------------------------------------------------
 
     /**
      * @return array<string, string>
@@ -188,7 +224,7 @@ abstract class IntegrationTestCase extends TestCase
     {
         return [
             'mode' => 'cloudflare',
-            // Any 32-hex account passes validation; SBBLOG_R2_ENDPOINT points the client at MinIO.
+            // Any 32-hex account passes validation; SBBLOG_R2_ENDPOINT points the client at SeaweedFS.
             'account_id' => '0123456789abcdef0123456789abcdef',
             'bucket' => self::env('IT_R2_BUCKET'), 'jurisdiction' => 'none',
             'access_key_id' => self::env('IT_R2_ACCESS_KEY'), 'secret_access_key' => self::env('IT_R2_SECRET_KEY'),

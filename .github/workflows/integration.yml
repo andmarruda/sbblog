@@ -1,5 +1,5 @@
 # Real-world tests in Docker (docs/v2/integration-tests.md):
-#   integration — the console against real PostgreSQL, Redis, Kafka, MinIO (R2) and a webhook receiver;
+#   integration — the console against real PostgreSQL, Redis, Kafka, SeaweedFS (R2) and a webhook receiver;
 #   smoke       — the production image run like on the VPS: migrations, Horizon, scheduler, HTTP.
 # The deploy workflow calls this one and only deploys when both jobs pass.
 name: integration

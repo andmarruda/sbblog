@@ -1,0 +1,9 @@
+{
+  "identities": [
+    {
+      "name": "sbblog-it",
+      "credentials": [{ "accessKey": "sbblog-it", "secretKey": "sbblog-it-secret" }],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}
