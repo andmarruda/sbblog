@@ -16,6 +16,7 @@ use App\Publishing\EventRecorder;
 use App\Publishing\Events;
 use App\Publishing\Events\PublishableEvent;
 use App\Publishing\SchemaValidator;
+use Faker\Generator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -201,6 +202,9 @@ class ConformanceFixturesTest extends TestCase
     {
         Str::createUuidsUsing(fn () => Uuid::fromString(sprintf('00000000-0000-7000-8000-%012x', ++$this->ids)));
         Str::createRandomStringsUsing(fn (int $length) => str_repeat('x', $length));
+        // The fixtures were generated in pt_BR; don't depend on the environment's .env.
+        config(['app.faker_locale' => 'pt_BR']);
+        $this->app->forgetInstance(Generator::class);
         fake()->seed(4004);
         Carbon::setTestNow('2026-01-01T09:00:00Z');
 
