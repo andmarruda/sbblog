@@ -115,8 +115,8 @@ services:
       context: ../..
       dockerfile: docker/ci/test.Dockerfile
     image: sbblog-it-runner
-    command: ["php", "-S", "0.0.0.0:8080", "docker/ci/webhook-sink.php"]
+    command: ["php", "-S", "0.0.0.0:8080", "/app/docker/ci/webhook-sink.php"]
     healthcheck:
-      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8080/health') ? 0 : 1);"]
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8080/health') === '{\"ok\":true}' ? 0 : 1);"]
       interval: 2s
       retries: 30
