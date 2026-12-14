@@ -5,7 +5,6 @@ name: sbblog-smoke
 
 x-app: &app
   image: ${SMOKE_IMAGE:-sbblog:smoke}
-  init: true
   env_file: ${SMOKE_ENV_FILE}
   environment:
     SBBLOG_MASTER_KEY_FILE: /run/secrets/sbblog_master_key
@@ -26,6 +25,7 @@ services:
   queue:
     <<: *app
     command: ["php", "artisan", "horizon"]
+    init: true
     stop_grace_period: 165s
     stop_signal: SIGTERM
     healthcheck:
@@ -34,6 +34,7 @@ services:
   scheduler:
     <<: *app
     command: ["php", "artisan", "schedule:work"]
+    init: true
     healthcheck:
       disable: true
 

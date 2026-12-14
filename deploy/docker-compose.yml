@@ -3,7 +3,6 @@
 x-app: &app
   image: ghcr.io/andmarruda/sbblog:${IMAGE_TAG}
   restart: unless-stopped
-  init: true
   env_file: .env
   # Master key for per-blog encryption (ADR 0005), read from a file instead of .env.
   environment:
@@ -32,6 +31,9 @@ services:
     # Horizon (ADR 0003). On SIGTERM it lets running jobs finish; the grace period covers the
     # supervisor's 150 s job timeout, so a deploy never kills a delivery halfway.
     command: ["php", "artisan", "horizon"]
+    # Only the worker containers get an init: the app's s6-overlay must be PID 1 itself
+    # ("s6-overlay-suexec: fatal: can only run as pid 1"), caught by docker/ci/smoke.sh.
+    init: true
     stop_grace_period: 165s
     # The PHP-FPM base images stop with SIGQUIT, which kills Horizon on the spot.
     stop_signal: SIGTERM
@@ -42,6 +44,7 @@ services:
     <<: *app
     container_name: sbblog-scheduler
     command: ["php", "artisan", "schedule:work"]
+    init: true
     healthcheck:
       disable: true
 
