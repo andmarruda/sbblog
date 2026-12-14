@@ -21,7 +21,7 @@ class R2Connector
         $client = new S3Client([
             'version' => 'latest',
             'region' => 'auto',
-            'endpoint' => "https://{$host}",
+            'endpoint' => self::testEndpoint() ?? "https://{$host}",
             'use_path_style_endpoint' => true,
             'credentials' => [
                 'key' => (string) ($config['access_key_id'] ?? ''),
@@ -31,5 +31,16 @@ class R2Connector
         ]);
 
         return new S3R2Bucket($client, (string) ($config['bucket'] ?? ''));
+    }
+
+    /**
+     * The integration suite's S3-compatible server. It comes from the environment, never from
+     * the user, and production always talks to R2.
+     */
+    private static function testEndpoint(): ?string
+    {
+        $endpoint = config('sbblog.publishing.r2_endpoint');
+
+        return is_string($endpoint) && $endpoint !== '' && ! app()->isProduction() ? $endpoint : null;
     }
 }

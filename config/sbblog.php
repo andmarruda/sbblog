@@ -102,6 +102,10 @@ return [
         // Webhooks to private or loopback addresses are refused (SSRF). Allow them only in
         // local development.
         'allow_private_webhooks' => (bool) env('SBBLOG_ALLOW_PRIVATE_WEBHOOKS', false),
+
+        // Test only: send R2 calls to an S3-compatible server (SeaweedFS in the integration suite)
+        // instead of <account>.r2.cloudflarestorage.com. Ignored in production.
+        'r2_endpoint' => env('SBBLOG_R2_ENDPOINT'),
     ],
 
     /*

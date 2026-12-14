@@ -1,0 +1,31 @@
+# BuildKit uses this instead of /.dockerignore for docker/ci/test.Dockerfile: same rules, but the
+# integration image needs tests/.
+.git
+.github
+.env
+.env.*
+!.env.example
+node_modules
+vendor
+public/build
+public/hot
+public/storage
+storage/app/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/logs/*
+bootstrap/cache/*.php
+resources/js/actions
+resources/js/routes
+resources/js/wayfinder
+.phpunit.cache
+.phpunit.result.cache
+docker-compose
+docker-compose.yml
+docker
+!docker/dev-entrypoint.sh
+*.log
+.idea
+.vscode
+.claude
