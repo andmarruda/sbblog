@@ -17,9 +17,9 @@ use Illuminate\Testing\TestResponse;
 use RdKafka\Conf;
 use RdKafka\KafkaConsumer;
 use RuntimeException;
-use Throwable;
 use Tests\Concerns\BuildsTenants;
 use Tests\TestCase;
+use Throwable;
 
 /**
  * Base for the real-world suite: no fakes, every transport talks to a real service from
