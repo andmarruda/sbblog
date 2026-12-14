@@ -2,22 +2,29 @@
 
 namespace Database\Seeders;
 
-use App\Models\SocialNetwork;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
+    use WithoutModelEvents;
+
     /**
      * Seed the application's database.
-     *
-     * @return void
      */
-    public function run()
+    public function run(): void
     {
-        $this->call(GeneralSeeder::class);
-        $this->call(LanguageSeeder::class);
-        $this->call(SocialNetworkSeeder::class);
-        $this->call(CommentConfigSeeder::class);
+        // Reference data: idempotent, safe in every environment.
+        $this->call([
+            LanguageSeeder::class,
+            PermissionSeeder::class,
+            RoleSeeder::class,
+            SocialNetworkSeeder::class,
+            ThemeSeeder::class,
+        ]);
+
+        if (! app()->isProduction()) {
+            $this->call(DemoSeeder::class);
+        }
     }
 }

@@ -2,197 +2,176 @@
 
 namespace App\Models;
 
+use App\Enums\ArticleStatus;
+use Carbon\CarbonImmutable;
+use Database\Factories\ArticleFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
-use App\Events\SitemapEvent;
-use App\Helpers\Utils;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
+/**
+ * @property ArticleStatus $status
+ * @property CarbonImmutable|null $scheduled_at
+ * @property CarbonImmutable|null $published_at
+ * @property CarbonImmutable|null $deleted_at
+ */
+#[Fillable([
+    'blog_id', 'author_profile_id', 'category_id', 'language_id', 'translation_group_id',
+    'slug', 'status', 'current_revision_id', 'published_revision_id', 'bgcolor',
+    'scheduled_at', 'published_at', 'created_by',
+])]
 class Article extends Model
 {
-    use HasFactory, SoftDeletes;
-    protected $fillable = ['title', 'cover_path', 'category_id', 'article', 'user_id', 'url_friendly', 'description', 'premiere_date'];
+    /** @use HasFactory<ArticleFactory> */
+    use HasFactory, HasUuids, SoftDeletes;
 
-    protected static function boot()
+    protected static function booted(): void
     {
-        parent::boot();
-        static::creating(function (Article &$model) {
-            $model->bgcolor = Utils::uniqueRandomColor($model);
-        });
-
-        static::saved(function () {
-            event(new SitemapEvent());
+        // A new article starts its own translation group unless it joins an existing one.
+        static::creating(function (self $article) {
+            $article->translation_group_id ??= (string) Str::uuid7();
         });
     }
 
     /**
-     * Scope premire filter
-     * @version     1.0.0
-     * @author      Anderson Arruda < andmarruda@gmail.com >
-     * @param       \Illuminate\Database\Eloquent\Builder $query
-     * @return      \Illuminate\Database\Eloquent\Builder
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
      */
-    public function scopePremiere($query) : \Illuminate\Database\Eloquent\Builder
+    protected function casts(): array
     {
-        return $query->where('premiere_date', '<=', date('Y-m-d H:i:s'))->orWhereNull('premiere_date');
+        return [
+            'status' => ArticleStatus::class,
+            'scheduled_at' => 'datetime',
+            'published_at' => 'datetime',
+        ];
     }
 
     /**
-     * Scope latests order by created at
-     * @version     1.0.0
-     * @author      Anderson Arruda < andmarruda@gmail.com >
-     * @param       \Illuminate\Database\Eloquent\Builder $query
-     * @return      \Illuminate\Database\Eloquent\Builder
+     * @return BelongsTo<Blog, $this>
      */
-    public function scopeLatests($query) : \Illuminate\Database\Eloquent\Builder
+    public function blog(): BelongsTo
     {
-        return $query->orderBy('created_at', 'DESC');
+        return $this->belongsTo(Blog::class);
     }
 
     /**
-     * Scope search by title or article
-     * @version     1.0.0
-     * @author      Anderson Arruda < andmarruda@gmail.com >
-     * @param       \Illuminate\Database\Eloquent\Builder $query
-     * @param       string $search
-     * @return      \Illuminate\Database\Eloquent\Builder
+     * @return BelongsTo<AuthorProfile, $this>
      */
-    public function scopeSearch($query, string $search) : \Illuminate\Database\Eloquent\Builder
+    public function authorProfile(): BelongsTo
     {
-        return $query->where('title', 'ILIKE', "%{$search}%")->orWhere('article', 'ILIKE', "%{$search}%");
+        return $this->belongsTo(AuthorProfile::class);
     }
 
     /**
-     * Get all tags for selected article
-     * @version     1.0.0
-     * @author      Anderson Arruda < andmarruda@gmail.com >
-     * @param       
-     * @return       Illuminate\Database\Eloquent\Relations\HasMany
+     * @return BelongsTo<Category, $this>
      */
-    public function tags() : \Illuminate\Database\Eloquent\Relations\HasMany
-    {
-        return $this->hasMany(ArticleTags::class);
-    }
-
-    /**
-     * Get all tags and implode it separating by ,
-     * @version     1.0.0
-     * @author      Anderson Arruda < andmarruda@gmail.com >
-     * @param       
-     * @return      string
-     */
-    public function stringTags() : string
-    {
-        return implode(',', array_column($this->tags()->get()->toArray(), 'tag'));
-    }
-
-    /**
-     * Get all comments for the selected article
-     * @version     1.0.0
-     * @author      Anderson Arruda < andmarruda@gmail.com >
-     * @param       
-     * @return      Illuminate\Database\Eloquent\Relations\HasMany
-     */
-    public function comments() : \Illuminate\Database\Eloquent\Relations\HasMany
-    {
-        return $this->hasMany(ArticleComments::class);
-    }
-
-    /**
-     * Get the category that this article belongs
-     * @version     1.0.0
-     * @author      Anderson Arruda < andmarruda@gmail.com >
-     * @param       
-     * @return      Illuminate\Database\Eloquent\Relations\BelongsTo
-     */
-    public function category() : \Illuminate\Database\Eloquent\Relations\BelongsTo
+    public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
     }
 
     /**
-     * Get the user that this article belongs
-     * @version     1.0.0
-     * @author      Anderson Arruda < andmarruda@gmail.com >
-     * @param       
-     * @return      Illuminate\Database\Eloquent\Relations\BelongsTo
+     * @return BelongsTo<Language, $this>
      */
-    public function user() : \Illuminate\Database\Eloquent\Relations\BelongsTo
+    public function language(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(Language::class);
     }
 
     /**
-     * Get instance of article visits related to the loaded article
-     * @version     1.0.0
-     * @author      Anderson Arruda < andmarruda@gmail.com >
-     * @param       
-     * @return      Illuminate\Database\Eloquent\Relations\HasMany
+     * @return BelongsTo<User, $this>
      */
-    public function visits() : \Illuminate\Database\Eloquent\Relations\HasMany
+    public function creator(): BelongsTo
     {
-        return $this->hasMany(ArticleVisits::class);
+        return $this->belongsTo(User::class, 'created_by');
     }
 
     /**
-     * Get the number of unique visit by each day
-     * @version     1.0.0
-     * @author      Anderson Arruda < andmarruda@gmail.com >
-     * @param       
-     * @return      int
+     * @return HasMany<ArticleRevision, $this>
      */
-    public function numberUniqueVisits() : int
+    public function revisions(): HasMany
     {
-        return $this->visits()->groupBy(['visit_hash'])->where('created_at', '>=', date('Y-m-d H:i:s', strtotime('- 6 month')))->get(['visit_hash'])->count();
+        return $this->hasMany(ArticleRevision::class)->orderBy('number');
     }
 
     /**
-     * Get average time of staying at this article
-     * @version     1.0.0
-     * @author      Anderson Arruda < andmarruda@gmail.com >
-     * @param       
-     * @return      string
+     * Latest draft.
+     *
+     * @return BelongsTo<ArticleRevision, $this>
      */
-    public function avgVisitsTime() : string
+    public function currentRevision(): BelongsTo
     {
-        $info = $this->visits()
-            ->SelectRaw('TO_CHAR(AVG(unload_datetime - load_datetime), \'HH24:MI:SS\') AS avg_time')
-            ->whereNotNull('unload_datetime')
-            ->get()
-            ->first();
-
-        return $info->avg_time ?? 'Estatísticas insuficiente!';
+        return $this->belongsTo(ArticleRevision::class, 'current_revision_id');
     }
 
     /**
-     * Get the name of who writed the article
-     * @version     1.0.0
-     * @author      Anderson Arruda < andmarruda@gmail.com >
-     * @param       
-     * @return      string
+     * Live content.
+     *
+     * @return BelongsTo<ArticleRevision, $this>
      */
-    public function writerName() : string
+    public function publishedRevision(): BelongsTo
     {
-        return $this->user()->get()->first()->name;
+        return $this->belongsTo(ArticleRevision::class, 'published_revision_id');
     }
 
     /**
-     * Get article statistics
-     * @version     1.0.0
-     * @author      Anderson Arruda < andmarruda@gmail.com >
-     * @param       
-     * @return      Object
+     * @return HasMany<ArticleSuggestion, $this>
      */
-    public function statistics()
+    public function suggestions(): HasMany
     {
-        return DB::table('article_visits', 'av')
-            ->join('articles AS art', 'art.id', '=', 'av.article_id')
-            ->select(DB::raw('art.id, art.title, art.bgcolor, COUNT(DISTINCT av.visit_hash) AS total_visits, extract(EPOCH from AVG(unload_datetime - load_datetime)) AS avg_sec, extract(EPOCH from MIN(unload_datetime - load_datetime)) min_sec, extract(EPOCH from MAX(unload_datetime - load_datetime)) max_sec'))
-            ->where('av.created_at', '>=', date('Y-m-d H:i:s', strtotime('- 6 month')))
-            ->groupBy('art.id')
-            ->orderBy('avg_sec', 'DESC')
-            ->limit(10)
-            ->get();
+        return $this->hasMany(ArticleSuggestion::class);
+    }
+
+    /**
+     * @return BelongsToMany<Tag, $this>
+     */
+    public function tags(): BelongsToMany
+    {
+        return $this->belongsToMany(Tag::class);
+    }
+
+    /**
+     * The same article in other languages.
+     *
+     * @return HasMany<self, $this>
+     */
+    public function translations(): HasMany
+    {
+        return $this->hasMany(self::class, 'translation_group_id', 'translation_group_id')
+            ->whereKeyNot($this->getKey());
+    }
+
+    /**
+     * @return HasMany<Comment, $this>
+     */
+    public function comments(): HasMany
+    {
+        return $this->hasMany(Comment::class);
+    }
+
+    /**
+     * @return HasMany<Integration, $this>
+     */
+    public function integrations(): HasMany
+    {
+        return $this->hasMany(Integration::class);
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function published(Builder $query): void
+    {
+        $query->where('status', ArticleStatus::Published)->whereNotNull('published_revision_id');
     }
 }

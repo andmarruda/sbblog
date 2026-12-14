@@ -2,28 +2,24 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\Language;
 use Illuminate\Database\Seeder;
 
 class LanguageSeeder extends Seeder
 {
     /**
-     * Run the database seeds.
-     *
-     * @return void
+     * Seed the supported languages.
      */
-    public function run()
+    public function run(): void
     {
-        \App\Models\Language::create([
-                'lang_id' => 'en',
-                'label' => 'English',
-                'icon' => 'images/lang/en.png'
-        ]);
+        $languages = [
+            'pt-BR' => 'Português (Brasil)',
+            'en-US' => 'English (US)',
+            'es-ES' => 'Español',
+        ];
 
-        \App\Models\Language::create([
-            'lang_id' => 'pt',
-            'label' => 'Português',
-            'icon' => 'images/lang/pt.png'
-        ]);
+        foreach ($languages as $code => $label) {
+            Language::query()->updateOrCreate(['code' => $code], ['label' => $label]);
+        }
     }
 }

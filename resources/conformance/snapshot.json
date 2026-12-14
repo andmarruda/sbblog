@@ -1,0 +1,343 @@
+{
+    "blog_id": "00000000-0000-7000-8000-000000000004",
+    "up_to_sequence": 11,
+    "created_at": "2026-01-01T09:14:00+00:00",
+    "events": [
+        {
+            "type": "blog.updated",
+            "schema_version": 1,
+            "aggregate_type": "blog",
+            "aggregate_id": "00000000-0000-7000-8000-000000000004",
+            "payload": {
+                "blog": {
+                    "id": "00000000-0000-7000-8000-000000000004",
+                    "name": "Conformance blog",
+                    "title": "Qui Ut",
+                    "slogan": "Deleniti quia corrupti.",
+                    "description": "Impedit ullam ullam non consectetur earum accusantium temporibus temporibus iure sed.",
+                    "canonical_url": "https://www.aragao.net.br/labore-iusto-ipsam-enim-quibusdam-quaerat-rerum",
+                    "default_language": "x-xxxxxxxxxx",
+                    "languages": [
+                        "x-xxxxxxxxxx"
+                    ],
+                    "comment_policy": "moderated",
+                    "brand": null,
+                    "social_links": []
+                }
+            }
+        },
+        {
+            "type": "theme.updated",
+            "schema_version": 1,
+            "aggregate_type": "blog",
+            "aggregate_id": "00000000-0000-7000-8000-000000000004",
+            "payload": {
+                "theme": {
+                    "slug": "id-voluptatem",
+                    "package_name": "@sbblog/theme-id-voluptatem",
+                    "version": "1.0.0",
+                    "config": {
+                        "show_author": true,
+                        "primary_color": "#2563eb"
+                    }
+                }
+            }
+        },
+        {
+            "type": "category.upserted",
+            "schema_version": 1,
+            "aggregate_type": "category",
+            "aggregate_id": "00000000-0000-7000-8000-000000000007",
+            "payload": {
+                "category": {
+                    "id": "00000000-0000-7000-8000-000000000007",
+                    "name": "News",
+                    "slug": "news",
+                    "parent_id": null,
+                    "bgcolor": "#226a1b",
+                    "position": 5
+                }
+            }
+        },
+        {
+            "type": "category.upserted",
+            "schema_version": 1,
+            "aggregate_type": "category",
+            "aggregate_id": "00000000-0000-7000-8000-000000000008",
+            "payload": {
+                "category": {
+                    "id": "00000000-0000-7000-8000-000000000008",
+                    "name": "Guides",
+                    "slug": "guides",
+                    "parent_id": null,
+                    "bgcolor": "#ec29dc",
+                    "position": 9
+                }
+            }
+        },
+        {
+            "type": "tag.upserted",
+            "schema_version": 1,
+            "aggregate_type": "tag",
+            "aggregate_id": "00000000-0000-7000-8000-000000000009",
+            "payload": {
+                "tag": {
+                    "id": "00000000-0000-7000-8000-000000000009",
+                    "name": "php",
+                    "slug": "php"
+                }
+            }
+        },
+        {
+            "type": "tag.upserted",
+            "schema_version": 1,
+            "aggregate_type": "tag",
+            "aggregate_id": "00000000-0000-7000-8000-00000000000a",
+            "payload": {
+                "tag": {
+                    "id": "00000000-0000-7000-8000-00000000000a",
+                    "name": "old",
+                    "slug": "old"
+                }
+            }
+        },
+        {
+            "type": "author.upserted",
+            "schema_version": 1,
+            "aggregate_type": "author_profile",
+            "aggregate_id": "00000000-0000-7000-8000-00000000000c",
+            "payload": {
+                "author": {
+                    "id": "00000000-0000-7000-8000-00000000000c",
+                    "display_name": "Tiago Raphael Santos",
+                    "slug": "tiago-raphael-santos-xxxx",
+                    "bio": "Aut ut deleniti id laboriosam et consequatur modi accusamus. Iure pariatur consequatur voluptas et similique. Qui reiciendis laborum provident praesentium rerum. Sit assumenda omnis modi deserunt voluptatum.",
+                    "avatar": null,
+                    "social_links": []
+                }
+            }
+        },
+        {
+            "type": "article.published",
+            "schema_version": 1,
+            "aggregate_type": "article",
+            "aggregate_id": "00000000-0000-7000-8000-00000000000e",
+            "payload": {
+                "article": {
+                    "id": "00000000-0000-7000-8000-00000000000e",
+                    "blog_id": "00000000-0000-7000-8000-000000000004",
+                    "translation_group_id": "00000000-0000-7000-8000-00000000000d",
+                    "language": "x-xxxxxxxxxx",
+                    "slug": "culpa-quia-corporis-facere-xxxx",
+                    "title": "Ratione non hic consequatur et maxime occaecati.",
+                    "description": "Nam consequatur perferendis ut exercitationem error illo dolores facere praesentium rerum iure consequatur quod dolor assumenda.",
+                    "excerpt": "Blanditiis quo et voluptate. Sint aut incidunt iste. Dolores autem nesciunt ipsam atque omnis. Sed iusto debitis sit ut. Pariatur ipsa nihil aut enim corrupti dolorem. Ullam hic similique molestiae dolorem facere adipisci quod. Qui eum praesentium dolor quas et impedit neque ut n...",
+                    "body": {
+                        "type": "doc",
+                        "content": [
+                            {
+                                "type": "heading",
+                                "attrs": {
+                                    "level": 2
+                                },
+                                "content": [
+                                    {
+                                        "text": "Blanditiis quo et voluptate.",
+                                        "type": "text"
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "paragraph",
+                                "content": [
+                                    {
+                                        "text": "Sint aut incidunt iste. Dolores autem nesciunt ipsam atque omnis. Sed iusto debitis sit ut. Pariatur ipsa nihil aut enim corrupti dolorem. Ullam hic similique molestiae dolorem facere adipisci quod.",
+                                        "type": "text"
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "paragraph",
+                                "content": [
+                                    {
+                                        "text": "Qui eum praesentium dolor quas et impedit neque ut nulla. ",
+                                        "type": "text"
+                                    },
+                                    {
+                                        "text": "et id",
+                                        "type": "text",
+                                        "marks": [
+                                            {
+                                                "type": "bold"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    "html": "<h2>Blanditiis quo et voluptate.</h2><p>Sint aut incidunt iste. Dolores autem nesciunt ipsam atque omnis. Sed iusto debitis sit ut. Pariatur ipsa nihil aut enim corrupti dolorem. Ullam hic similique molestiae dolorem facere adipisci quod.</p><p>Qui eum praesentium dolor quas et impedit neque ut nulla. <strong>et id</strong></p>",
+                    "cover": null,
+                    "media": [],
+                    "author": {
+                        "id": "00000000-0000-7000-8000-00000000000c",
+                        "display_name": "Tiago Raphael Santos",
+                        "slug": "tiago-raphael-santos-xxxx",
+                        "bio": "Aut ut deleniti id laboriosam et consequatur modi accusamus. Iure pariatur consequatur voluptas et similique. Qui reiciendis laborum provident praesentium rerum. Sit assumenda omnis modi deserunt voluptatum.",
+                        "avatar": null,
+                        "social_links": []
+                    },
+                    "category": {
+                        "id": "00000000-0000-7000-8000-000000000007",
+                        "name": "News",
+                        "slug": "news",
+                        "parent_id": null,
+                        "bgcolor": "#226a1b",
+                        "position": 5
+                    },
+                    "tags": [
+                        {
+                            "id": "00000000-0000-7000-8000-000000000009",
+                            "name": "php",
+                            "slug": "php"
+                        }
+                    ],
+                    "bgcolor": null,
+                    "published_at": "2026-01-01T09:01:00+00:00",
+                    "updated_at": "2026-01-01T09:01:00+00:00",
+                    "revision": {
+                        "id": "00000000-0000-7000-8000-00000000000f",
+                        "number": 1
+                    }
+                }
+            }
+        },
+        {
+            "type": "article.published",
+            "schema_version": 1,
+            "aggregate_type": "article",
+            "aggregate_id": "00000000-0000-7000-8000-000000000011",
+            "payload": {
+                "article": {
+                    "id": "00000000-0000-7000-8000-000000000011",
+                    "blog_id": "00000000-0000-7000-8000-000000000004",
+                    "translation_group_id": "00000000-0000-7000-8000-000000000010",
+                    "language": "x-xxxxxxxxxx",
+                    "slug": "velit-rerum-repellendus-cumque-et-xxxx",
+                    "title": "Sint velit magnam deserunt nihil voluptas est officiis eum.",
+                    "description": "Laudantium sed quia voluptatem rerum aliquam id rem dolor impedit est illum harum voluptatum eos fuga alias ut quod error repellat non dolor aliquid vitae.",
+                    "excerpt": "Eius blanditiis sint. Odio id atque iure non odit voluptas consequatur. Ad ut voluptatem quibusdam deleniti dicta quidem. Quia necessitatibus velit qui in rem. Veniam tempore molestiae culpa eligendi quis. Voluptatibus non inventore et. Est architecto quia ad sapiente ut repellat...",
+                    "body": {
+                        "type": "doc",
+                        "content": [
+                            {
+                                "type": "heading",
+                                "attrs": {
+                                    "level": 2
+                                },
+                                "content": [
+                                    {
+                                        "text": "Eius blanditiis sint.",
+                                        "type": "text"
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "paragraph",
+                                "content": [
+                                    {
+                                        "text": "Odio id atque iure non odit voluptas consequatur. Ad ut voluptatem quibusdam deleniti dicta quidem. Quia necessitatibus velit qui in rem. Veniam tempore molestiae culpa eligendi quis. Voluptatibus non inventore et. Est architecto quia ad sapiente ut repellat.",
+                                        "type": "text"
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "paragraph",
+                                "content": [
+                                    {
+                                        "text": "Beatae necessitatibus magni non est excepturi deserunt rerum dolorum ipsum earum autem. ",
+                                        "type": "text"
+                                    },
+                                    {
+                                        "text": "natus iure",
+                                        "type": "text",
+                                        "marks": [
+                                            {
+                                                "type": "bold"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    "html": "<h2>Eius blanditiis sint.</h2><p>Odio id atque iure non odit voluptas consequatur. Ad ut voluptatem quibusdam deleniti dicta quidem. Quia necessitatibus velit qui in rem. Veniam tempore molestiae culpa eligendi quis. Voluptatibus non inventore et. Est architecto quia ad sapiente ut repellat.</p><p>Beatae necessitatibus magni non est excepturi deserunt rerum dolorum ipsum earum autem. <strong>natus iure</strong></p>",
+                    "cover": null,
+                    "media": [],
+                    "author": {
+                        "id": "00000000-0000-7000-8000-00000000000c",
+                        "display_name": "Tiago Raphael Santos",
+                        "slug": "tiago-raphael-santos-xxxx",
+                        "bio": "Aut ut deleniti id laboriosam et consequatur modi accusamus. Iure pariatur consequatur voluptas et similique. Qui reiciendis laborum provident praesentium rerum. Sit assumenda omnis modi deserunt voluptatum.",
+                        "avatar": null,
+                        "social_links": []
+                    },
+                    "category": null,
+                    "tags": [
+                        {
+                            "id": "00000000-0000-7000-8000-00000000000a",
+                            "name": "old",
+                            "slug": "old"
+                        }
+                    ],
+                    "bgcolor": null,
+                    "published_at": "2026-01-01T09:02:00+00:00",
+                    "updated_at": "2026-01-01T09:02:00+00:00",
+                    "revision": {
+                        "id": "00000000-0000-7000-8000-000000000012",
+                        "number": 1
+                    }
+                }
+            }
+        },
+        {
+            "type": "integrations.updated",
+            "schema_version": 1,
+            "aggregate_type": "integrations",
+            "aggregate_id": "00000000-0000-7000-8000-000000000004",
+            "payload": {
+                "scope": "blog",
+                "author_profile_id": null,
+                "article_id": null,
+                "integrations": [
+                    {
+                        "id": "00000000-0000-7000-8000-000000000014",
+                        "provider": "ga4",
+                        "config": {
+                            "measurement_id": "G-XXXXXXXXXX"
+                        },
+                        "placement": "head",
+                        "consent_category": "analytics",
+                        "page_rule": null
+                    }
+                ]
+            }
+        },
+        {
+            "type": "comment.approved",
+            "schema_version": 1,
+            "aggregate_type": "comment",
+            "aggregate_id": "00000000-0000-7000-8000-000000000013",
+            "payload": {
+                "comment": {
+                    "id": "00000000-0000-7000-8000-000000000013",
+                    "article_id": "00000000-0000-7000-8000-00000000000e",
+                    "parent_id": null,
+                    "author_name": "Dr. Marta Tamoio Filho",
+                    "body": "Consequatur hic et aut quos harum voluptatem. Animi nemo expedita pariatur tenetur aut accusantium provident occaecati. Nemo et deleniti repudiandae iusto.",
+                    "created_at": "2026-01-01T09:03:00+00:00"
+                }
+            }
+        }
+    ]
+}

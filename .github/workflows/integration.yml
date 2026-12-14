@@ -1,0 +1,57 @@
+# Real-world tests in Docker (docs/v2/integration-tests.md):
+#   integration — the console against real PostgreSQL, Redis, Kafka, SeaweedFS (R2) and a webhook receiver;
+#   smoke       — the production image run like on the VPS: migrations, Horizon, scheduler, HTTP.
+# The deploy workflow calls this one and only deploys when both jobs pass.
+name: integration
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: integration-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run the integration suite
+        run: docker/ci/integration.sh
+
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@v3
+
+      # Same image and cache as the deploy workflow's build job.
+      - name: Build the production image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: sbblog:smoke
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test the production image
+        run: docker/ci/smoke.sh sbblog:smoke

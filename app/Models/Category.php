@@ -2,60 +2,64 @@
 
 namespace App\Models;
 
+use Database\Factories\CategoryFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
-use App\Helpers\Utils;
-use App\Events\SitemapEvent;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * @property int $position
+ */
+#[Fillable(['blog_id', 'parent_id', 'name', 'slug', 'bgcolor', 'position'])]
 class Category extends Model
 {
-    use HasFactory;
-    use SoftDeletes;
+    /** @use HasFactory<CategoryFactory> */
+    use HasFactory, HasUuids, SoftDeletes;
 
-    protected $fillable = ['category', 'user_id'];
-
-    protected static function boot()
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
     {
-        parent::boot();
-        static::creating(function (Category &$model) {
-            $model->bgcolor = Utils::uniqueRandomColor($model);
-        });
-
-        static::saved(function () {
-            event(new SitemapEvent());
-        });
+        return [
+            'position' => 'integer',
+        ];
     }
 
     /**
-     * Get average time of staying at this article
-     * @version     1.0.0
-     * @author      Anderson Arruda < andmarruda@gmail.com >
-     * @param       
-     * @return      Object
+     * @return BelongsTo<Blog, $this>
      */
-    public function statistics()
+    public function blog(): BelongsTo
     {
-        return DB::table('categories', 'cat')
-            ->join('articles AS art', 'art.category_id', '=', 'cat.id')
-            ->join('article_visits AS art_vis', 'art_vis.article_id', '=', 'art.id')
-            ->select(DB::raw('cat.*, COUNT(DISTINCT art_vis.visit_hash) AS total_visits'))
-            ->where('art_vis.created_at', '>=', date('Y-m-d H:i:s', strtotime('- 6 month')))
-            ->groupBy('cat.id')
-            ->limit(10)
-            ->orderBy('total_visits', 'DESC')
-            ->get();
+        return $this->belongsTo(Blog::class);
     }
 
     /**
-     * Get all article from this category
-     * @version     1.0.0
-     * @author      Anderson Arruda < andmarruda@gmail.com >
-     * @param       
-     * @return      \Illuminate\Database\Eloquent\Relations\HasMany
+     * @return BelongsTo<self, $this>
      */
-    public function article() : \Illuminate\Database\Eloquent\Relations\HasMany
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_id');
+    }
+
+    /**
+     * @return HasMany<self, $this>
+     */
+    public function children(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_id')->orderBy('position');
+    }
+
+    /**
+     * @return HasMany<Article, $this>
+     */
+    public function articles(): HasMany
     {
         return $this->hasMany(Article::class);
     }

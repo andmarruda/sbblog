@@ -2,23 +2,26 @@
 
 namespace App\Models;
 
+use Database\Factories\SocialNetworkFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
+#[Fillable(['key', 'name', 'icon'])]
+#[WithoutTimestamps]
 class SocialNetwork extends Model
 {
-    use HasFactory;
-    protected $fillable = ['icon', 'name'];
+    /** @use HasFactory<SocialNetworkFactory> */
+    use HasFactory, HasUuids;
 
     /**
-     * Get instance of Social Network Urls that is parent from this model
-     * @version     1.0.0
-     * @author      Anderson Arruda < andmarruda@gmail.com >
-     * @param       
-     * @return      Illuminate\Database\Eloquent\Relations\HasMany
+     * @return HasMany<SocialLink, $this>
      */
-    public function socialNetworkUrl() : \Illuminate\Database\Eloquent\Relations\HasMany
+    public function links(): HasMany
     {
-        return $this->hasMany(SocialNetworkUrl::class);
+        return $this->hasMany(SocialLink::class);
     }
 }

@@ -1,45 +1,38 @@
 <?php
 
+use App\Http\Controllers\Apps\OAuthController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\InvitationAcceptController;
+use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\OnboardingController;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\ArticleController;
-use App\Http\Controllers\GeneralController;
-use App\Http\Controllers\AdminController;
-use App\Http\Controllers\CategoryController;
-use App\Http\Controllers\UserController;
-use App\Http\Controllers\PublicController;
 
-Route::get('/', [PublicController::Class, 'latestPage'])->name('latestPage');
-Route::get('/byCategory/{category?}/{id?}', '\App\Http\Controllers\PublicController@latestPage')->name('latestPageCategory')->where('id', '[0-9]+');
+Route::redirect('/', '/dashboard')->name('home');
 
-Route::get('/article/{friendly}/{id}', '\App\Http\Controllers\PublicController@articlePage')->name('article')->where('id', '[0-9]+')->where('friendly', '[0-9\-A-Za-z]+');
-Route::post('/article', '\App\Http\Controllers\PublicController@articlePageComment')->name('articleComment');
+// Public: the story behind SBBlog and Sysborg.
+Route::inertia('about', 'about')->name('about');
 
-Route::post('/visitInit', '\App\Http\Controllers\ArticleController@articleVisitInit')->name('visitInit');
-Route::post('/visitEnd', '\App\Http\Controllers\ArticleController@articleVisitEnd')->name('visitEnd');
+Route::put('/locale', [LocaleController::class, 'update'])->name('locale.update');
 
-Route::prefix('/admin')->middleware(['auth', 'firstUserRedirect', 'language'])->group(function() {
-    //exceptions of middleware
-    Route::withoutMiddleware(['auth', 'firstUserRedirect'])->group(function() {
-        Route::get('/', [AdminController::class, 'loginInterface'])->name('login');
-        Route::post('/checkLogin', [UserController::class, 'login'])->name('admin.checkLogin');
-        Route::get('/logout', [UserController::class, 'logout'])->name('admin.logout');
-    });
+Route::get('invitations/{token}', [InvitationAcceptController::class, 'show'])->name('invitations.show');
+Route::post('invitations/{token}', [InvitationAcceptController::class, 'accept'])
+    ->middleware(['auth', 'auth.session', 'throttle:6,1'])
+    ->name('invitations.accept');
 
-    Route::get('/changeLang/{id}', [UserController::class, 'setPreferredLang'])->where('id', '[0-9]+')->name('admin.changeLang');
-    Route::get('/dashboard', [AdminController::class, 'dashboardInterface'])->name('admin.dashboard');
-    Route::post('/userAlterPass', [UserController::class, 'alterPassword'])->name('admin.userAlterPass');
+Route::middleware(['auth', 'auth.session', 'verified'])->group(function () {
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
 
-    Route::resource('article', ArticleController::class)->only(['create', 'edit']);
-    
-    Route::resource('general', GeneralController::class)->only(['edit', 'update']);
-    Route::resource('category', CategoryController::class)->except(['show']);
-    Route::resource('user', UserController::class);
+    // Apps ask for access here (OAuth authorization code); the token exchange is in routes/api.php.
+    Route::get('oauth/authorize', [OAuthController::class, 'show'])->name('oauth.authorize');
+    Route::post('oauth/authorize', [OAuthController::class, 'approve'])->middleware('throttle:20,1')->name('oauth.approve');
 
-    //Article
-    Route::get('/newArticle/{id?}', '\App\Http\Controllers\ArticleController@articleFormInterface')->where('id', '[0-9]+')->name('admin.newArticle');
-    Route::post('/newArticle', '\App\Http\Controllers\ArticleController@articleFormPost')->name('admin.newArticlePost');
-    Route::post('/article/comment/enable-disable', [ArticleController::class, 'enableDisableComment'])->name('admin.article.comment.action');
-    Route::get('/article/convertWebp/{id}', [ArticleController::class, 'convertWebp'])->where('id', '[0-9]+')->name('admin.article.convertWebp');
-
-    Route::resource('article', ArticleController::class)->except(['show', 'create', 'edit', 'update']);
+    Route::get('onboarding', [OnboardingController::class, 'create'])->name('onboarding');
+    Route::post('onboarding', [OnboardingController::class, 'store'])
+        ->middleware('throttle:6,1')
+        ->name('onboarding.store');
 });
+
+require __DIR__.'/settings.php';
+require __DIR__.'/admin.php';
+require __DIR__.'/auth.php';
+require __DIR__.'/tenant.php';

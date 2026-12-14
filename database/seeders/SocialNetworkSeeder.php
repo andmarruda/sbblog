@@ -2,58 +2,31 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
-use Illuminate\Database\Seeder;
 use App\Models\SocialNetwork;
+use Illuminate\Database\Seeder;
 
 class SocialNetworkSeeder extends Seeder
 {
     /**
-     * Run the database seeds.
-     *
-     * @return void
+     * Seed the supported social networks.
      */
-    public function run()
+    public function run(): void
     {
-        //creating some of existing social network
-        SocialNetwork::create([
-            'icon' => 'images/socialnetwork/facebook.png',
-            'name' => 'Facebook'
-        ]);
+        $networks = [
+            'x' => 'X',
+            'instagram' => 'Instagram',
+            'facebook' => 'Facebook',
+            'linkedin' => 'LinkedIn',
+            'youtube' => 'YouTube',
+            'tiktok' => 'TikTok',
+            'github' => 'GitHub',
+            'bluesky' => 'Bluesky',
+            'threads' => 'Threads',
+            'mastodon' => 'Mastodon',
+        ];
 
-        SocialNetwork::create([
-            'icon' => 'images/socialnetwork/github.png',
-            'name' => 'Github'
-        ]);
-
-        SocialNetwork::create([
-            'icon' => 'images/socialnetwork/instagram.png',
-            'name' => 'Instagram'
-        ]);
-
-        SocialNetwork::create([
-            'icon' => 'images/socialnetwork/linkedin.png',
-            'name' => 'Linkedin'
-        ]);
-
-        SocialNetwork::create([
-            'icon' => 'images/socialnetwork/telegram.png',
-            'name' => 'Telegram'
-        ]);
-
-        SocialNetwork::create([
-            'icon' => 'images/socialnetwork/tiktok.png',
-            'name' => 'TikTok'
-        ]);
-
-        SocialNetwork::create([
-            'icon' => 'images/socialnetwork/twitter.png',
-            'name' => 'Twitter'
-        ]);
-
-        SocialNetwork::create([
-            'icon' => 'images/socialnetwork/youtube.png',
-            'name' => 'Youtube'
-        ]);
+        foreach ($networks as $key => $name) {
+            SocialNetwork::query()->updateOrCreate(['key' => $key], ['name' => $name, 'icon' => $key]);
+        }
     }
 }
